@@ -132,7 +132,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Perfil não encontrado." }, 404);
     }
 
-    const isAdmin = profile.role === "admin";
+    const { data: adminRole, error: adminRoleError } = await userClient.rpc("is_admin");
+    if (adminRoleError) return json({ error: "Não foi possível verificar as permissões." }, 503);
+    const isAdmin = adminRole === true;
     const isImmune = isAdmin || Boolean(profile.dante_immunity);
 
     const body = (await req.json().catch(() => ({}))) as {
@@ -202,7 +204,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // 1. VERIFICAÇÃO DE BLOQUEIO ATIVO
-    if (!isImmune && !isDonation && profile.dante_blocked_until) {
+    if (!isAdmin && !isDonation && (!isImmune || profile.dante_block_reason === "violation") && profile.dante_blocked_until) {
       const blockedUntil = new Date(profile.dante_blocked_until).getTime();
       const now = Date.now();
       if (blockedUntil > now) {
@@ -460,8 +462,11 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
     // Grava mensagens no histórico
     const userTime = new Date().toISOString();
     const assistantTime = new Date(Date.now() + 1000).toISOString();
-    await admin.from("chat_messages").insert([
+    const userMessageId = crypto.randomUUID();
+    const assistantMessageId = crypto.randomUUID();
+    const { error: messageSaveError } = await admin.from("chat_messages").insert([
       {
+        id: userMessageId,
         user_id: userId,
         session_id: body.session_id || null,
         role: "user",
@@ -470,6 +475,7 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
         source: isDonation ? "coffee_donation" : "chat",
       },
       {
+        id: assistantMessageId,
         user_id: userId,
         session_id: body.session_id || null,
         role: "assistant",
@@ -479,6 +485,7 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
         source: "chat",
       },
     ]);
+    if (messageSaveError) return json({ error: "Não foi possível salvar a conversa." }, 500);
 
     // Atualiza a última atividade da sessão
     if (body.session_id) {
@@ -516,25 +523,35 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
     // Tratamento de bloqueios e denúncias
     const profileUpdates: Record<string, unknown> = {};
 
-    if (flag && !isImmune) {
-      if (flag.reason === "tired" && flag.block_minutes > 0) {
+    if (flag && !isAdmin) {
+      if (flag.reason === "tired" && !isImmune && Number.isFinite(flag.block_minutes) && flag.block_minutes > 0) {
         const restMinutes = Math.max(1, Math.min(30, Math.round(flag.block_minutes)));
         const blockUntil = new Date(Date.now() + restMinutes * 60000).toISOString();
         profileUpdates.dante_blocked_until = blockUntil;
         profileUpdates.dante_block_reason = "tired";
       } else if (flag.reason !== "tired") {
-        await admin.from("dante_reports").insert({
+        let automaticBlockUntil: string | null = null;
+        if (!isImmune && Number.isFinite(flag.block_minutes) && flag.block_minutes > 0) {
+          automaticBlockUntil = flag.block_minutes >= 5256000
+            ? "9999-12-31T23:59:59.000Z"
+            : new Date(Date.now() + Math.round(flag.block_minutes) * 60000).toISOString();
+        }
+        const { error: reportError } = await admin.from("dante_reports").insert({
           user_id: userId,
+          session_id: body.session_id || null,
+          reporter_type: "dante",
+          reported_message_id: userMessageId,
+          automatic_block_until: automaticBlockUntil,
           user_message: userMessage,
           dante_response: reply,
           reason_type: flag.reason === "threat_violence" ? "threat_violence" : flag.reason === "jailbreak" ? "jailbreak" : "insult",
-          severity: flag.severity ?? "medium",
+          severity: ["low", "medium", "high", "critical"].includes(flag.severity) ? flag.severity : "medium",
           status: "pending",
         });
 
-        if (flag.block_minutes && flag.block_minutes > 0) {
-          const blockUntil = new Date(Date.now() + flag.block_minutes * 60000).toISOString();
-          profileUpdates.dante_blocked_until = blockUntil;
+        if (reportError) console.warn("[chat-dante] Falha ao registrar denúncia:", reportError);
+        if (!reportError && automaticBlockUntil) {
+          profileUpdates.dante_blocked_until = automaticBlockUntil;
           profileUpdates.dante_block_reason = "violation";
         }
       }
@@ -546,6 +563,8 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
 
     return json({
       reply,
+      assistant_message_id: assistantMessageId,
+      user_message_id: userMessageId,
       donation: isDonation,
       coffee_receipt: isDonation ? receipt : undefined,
       credits: updatedCredits,

@@ -30,7 +30,8 @@ import { fetchDantePower, type DantePowerState } from "@/lib/dantePower";
 import { DanteProfileModal } from "@/components/DanteProfileModal";
 import { CoffeeReceiptCard } from "@/components/CoffeeReceiptCard";
 import { DanteReportDialog, type DanteReportTarget } from "@/components/DanteReportDialog";
-import { findReportUserMessage } from "@/lib/danteReports";
+import { findReportUserMessage, isPersistedMessageId } from "@/lib/danteReports";
+import { DanteModerationWarnings } from "@/components/DanteModerationWarnings";
 import { Button } from "@/components/ui/button";
 import { ChatSessionsDrawer } from "@/components/ChatSessionsDrawer";
 import { canSendToSession, fetchChatSessions, fetchSessionLimit, mutateChatSession, sessionHistoryScope, type ChatSession } from "@/lib/chatSessions";
@@ -161,6 +162,10 @@ export function DanteChat() {
   };
 
   const openReportDialog = (message: UIMessage) => {
+    if (!isPersistedMessageId(message.id)) {
+      toast("Reabra a conversa para denunciar a resposta salva no histórico.", "info");
+      return;
+    }
     setReportTarget({
       id: message.id,
       userMessage: findReportUserMessage(messages, message.id),
@@ -209,6 +214,7 @@ export function DanteChat() {
         reply?: string;
         error?: string;
         coffee_receipt?: CoffeeReceipt;
+        assistant_message_id?: string;
       } | null;
 
       if (!res.ok || !data || data.error || typeof data.reply !== "string") {
@@ -226,7 +232,7 @@ export function DanteChat() {
       setMessages((prev) => [
         ...prev.map((message) => message.id === receiptId ? { ...message, receipt: confirmedReceipt } : message),
         {
-          id: `coffee-ai-${Date.now()}`,
+          id: typeof data.assistant_message_id === "string" ? data.assistant_message_id : `coffee-ai-${Date.now()}`,
           role: "assistant",
           content: confirmedReply,
         },
@@ -250,7 +256,7 @@ export function DanteChat() {
         fetchChatSessions(user.id),
         fetchSessionLimit(user.id),
         supabase.from("chat_messages").select("id").eq("user_id", user.id).is("session_id", null).limit(1),
-        supabase.from("dante_reports").select("session_id").eq("user_id", user.id).eq("status", "pending"),
+        supabase.rpc("my_pending_report_sessions"),
       ]);
       setSessions(rows);
       setSessionLimit(limit);
@@ -539,7 +545,7 @@ export function DanteChat() {
       }
 
       const aiMsg: UIMessage = {
-        id: `ai-${Date.now()}`,
+        id: typeof data.assistant_message_id === "string" ? data.assistant_message_id : `ai-${Date.now()}`,
         role: "assistant",
         content: data.reply,
       };
@@ -673,6 +679,7 @@ export function DanteChat() {
               />
             )}
             <DanteReportDialog target={reportTarget} onClose={() => { setReportTarget(null); void loadSessions(); }} />
+            <DanteModerationWarnings />
             {/* Header */}
             <div className="dante-chat-bar flex items-center justify-between border-b border-white/10 bg-ink-800/80 px-4 py-3">
               <Button variant="ghost" size="icon" aria-label="Abrir sessões" title="Sessões de conversa" disabled={loading} onClick={() => { setShowSessions(true); void loadSessions(); }}><Menu /></Button>

@@ -39,3 +39,7 @@ use the editor.
 - Chat session controls use existing authenticated RPCs for mutations and limits; never delete sessions directly because the RPC enforces moderation locks.
 - Chat history and requests are scoped to the selected session, with archived and pre-session history read-only; this prevents cross-conversation context and keeps old messages accessible without migration.
 - Semantic shadcn color tokens map to the imported palette through surface variables with light-theme overrides; this keeps drawers and portaled menus opaque and legible in both themes.
+- Report mutations use authenticated TanStack functions and ownership/admin-checked atomic RPCs; snapshots and exact message IDs preserve evidence without deleting unrelated messages.
+- Admin authorization is backed by protected user_roles, not editable profile fields; both legacy is_admin overloads read that table for consistent existing access checks.
+- Report origins are explicit; historical unknown origins stay legacy and cannot trigger user penalties, preventing punishment for reporting Dante.
+- The imported browser Supabase session supplies server-function bearer headers; warning acknowledgements are owner-scoped and decisions retain an admin-only audit trail.
