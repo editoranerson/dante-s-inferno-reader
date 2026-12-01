@@ -1,5 +1,12 @@
 # Roadmap
 
+## Gestão de denúncias
+- [ ] Separar origem, vincular mensagens exatas e preservar denúncias antigas sem adivinhar a origem.
+- [ ] Implementar ações administrativas auditadas: excluir mensagem, advertir, suspender, desbloquear, imunizar e resolver.
+- [ ] Exibir advertências ao usuário e integrar denúncias automáticas do Dante.
+- [ ] Executar testes e verificar telas em celular e computador.
+- [ ] Validar fluxo autenticado real: Supabase externo não permite gerar sessão neste ambiente.
+
 ## Sessões de chat
 - [x] Montar gaveta de sessões ativas e arquivadas com menus e cotas independentes.
 - [x] Separar histórico, envio de mensagens, doações e denúncias de usuários pela sessão selecionada.
