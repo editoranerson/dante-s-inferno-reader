@@ -1288,44 +1288,120 @@ export type Database = {
         }
         Relationships: []
       }
+      dante_report_actions: {
+        Row: {
+          action: string
+          admin_id: string
+          block_until: string | null
+          created_at: string
+          id: string
+          note: string
+          report_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          block_until?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          report_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          block_until?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          report_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dante_report_actions_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "dante_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dante_report_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dante_reports: {
         Row: {
           admin_notes: string | null
+          automatic_block_until: string | null
           created_at: string
           dante_response: string | null
           id: string
           reason_type: string
+          reported_message_id: string | null
+          reporter_type: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           session_id: string | null
           severity: string
           status: string
+          updated_at: string
           user_id: string
           user_message: string
         }
         Insert: {
           admin_notes?: string | null
+          automatic_block_until?: string | null
           created_at?: string
           dante_response?: string | null
           id?: string
           reason_type: string
+          reported_message_id?: string | null
+          reporter_type?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           session_id?: string | null
           severity?: string
           status?: string
+          updated_at?: string
           user_id: string
           user_message: string
         }
         Update: {
           admin_notes?: string | null
+          automatic_block_until?: string | null
           created_at?: string
           dante_response?: string | null
           id?: string
           reason_type?: string
+          reported_message_id?: string | null
+          reporter_type?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           session_id?: string | null
           severity?: string
           status?: string
+          updated_at?: string
           user_id?: string
           user_message?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "dante_reports_reported_message_id_fkey"
+            columns: ["reported_message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "dante_reports_session_id_fkey"
             columns: ["session_id"]
@@ -1442,6 +1518,51 @@ export type Database = {
           kind?: string
         }
         Relationships: []
+      }
+      dante_warnings: {
+        Row: {
+          acknowledged_at: string | null
+          created_at: string
+          id: string
+          message: string
+          report_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          report_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          report_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dante_warnings_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "dante_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dante_warnings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       faq_entries: {
         Row: {
@@ -2011,6 +2132,24 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_wallpapers: {
         Row: {
           created_at: string
@@ -2153,6 +2292,10 @@ export type Database = {
         Args: { p_uid: string }
         Returns: Record<string, unknown>
       }
+      acknowledge_dante_warning: {
+        Args: { p_warning_id: string }
+        Returns: undefined
+      }
       activate_subscription_plan: {
         Args: { p_expires_at: string; p_plan: string; p_user_id: string }
         Returns: Json
@@ -2234,6 +2377,15 @@ export type Database = {
       admin_list_ambassadors: { Args: never; Returns: Json }
       admin_list_referrals: { Args: { p_ambassador_id: string }; Returns: Json }
       admin_list_wallets: { Args: never; Returns: Json }
+      admin_manage_dante_report: {
+        Args: {
+          p_action: string
+          p_duration?: string
+          p_note?: string
+          p_report_id: string
+        }
+        Returns: undefined
+      }
       admin_read_redemptions: {
         Args: never
         Returns: {
@@ -2410,6 +2562,12 @@ export type Database = {
         Args: { p_referral_code: string; p_referred_id: string }
         Returns: Json
       }
+      my_pending_report_sessions: {
+        Args: never
+        Returns: {
+          session_id: string
+        }[]
+      }
       open_card_pack: {
         Args: { p_code?: string; p_pack_id?: string }
         Returns: Json
@@ -2431,6 +2589,10 @@ export type Database = {
       reset_daily_credits: { Args: never; Returns: undefined }
       reset_daily_messages: { Args: { p_uid: string }; Returns: number }
       seed_admin: { Args: never; Returns: Json }
+      submit_dante_report: {
+        Args: { p_message_id: string; p_reason: string }
+        Returns: string
+      }
       track_affiliate_visit: {
         Args: { p_code: string; p_ip_hash?: string; p_session?: string }
         Returns: Json
