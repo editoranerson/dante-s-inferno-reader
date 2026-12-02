@@ -75,6 +75,19 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
 }
 
 describe("Dante chat regression", () => {
+  it("records Dante reports against the exact saved user message", async () => {
+    const result = await send("user", "ok", { flag: { reason: "insult", severity: "high", block_minutes: 60 } });
+    const saved = result.inserts[0] as Array<{ id: string; role: string }>;
+    expect(result.inserts[1]).toMatchObject({ reporter_type: "dante", reported_message_id: saved[0]?.id, severity: "high" });
+    expect(result.body.block_reason).toBe("violation");
+    expect(result.body.assistant_message_id).toBe(saved[1]?.id);
+  });
+
+  it("does not let profile.role grant admin bypass without the protected role check", async () => {
+    const result = await send("admin", "ok", { authorizationError: true });
+    expect(result.response.status).toBe(503);
+  });
+
   it("returns the saved reply for a common user with a thenable-only referral builder", async () => {
     const result = await send("user");
     expect(result.response.status).toBe(200);
@@ -99,7 +112,7 @@ describe("Dante chat regression", () => {
     expect(result.response.status).toBe(200);
     expect(result.body.reply).toBe("Resposta de teste");
     expect(result.body.credits).toBe(10);
-    expect(result.rpc).not.toHaveBeenCalled();
+    expect(result.rpc).not.toHaveBeenCalledWith("track_referral_credit_use", expect.anything());
     expect(result.updates).toContainEqual({ caffeine_level: 73 });
   });
 
@@ -108,7 +121,7 @@ describe("Dante chat regression", () => {
     expect(result.response.status).toBe(200);
     expect(result.body.reply).toBe("Resposta de teste");
     expect(result.body.credits).toBe(0);
-    expect(result.rpc).not.toHaveBeenCalled();
+    expect(result.rpc).not.toHaveBeenCalledWith("track_referral_credit_use", expect.anything());
     expect(result.updates).toHaveLength(0);
     expect(result.inserts).toHaveLength(1);
   });

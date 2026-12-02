@@ -261,7 +261,7 @@ export function DanteChat() {
       setSessions(rows);
       setSessionLimit(limit);
       setHasLegacy(!!legacy.data?.length);
-      setPendingSessionIds(new Set((reports.data ?? []).flatMap((report) => typeof report.session_id === "string" ? [report.session_id] : [])));
+      setPendingSessionIds(new Set((reports.data ?? []).flatMap((report: { session_id: unknown }) => typeof report.session_id === "string" ? [report.session_id] : [])));
       return rows;
     } catch (error) {
       setSessionsError(error instanceof Error ? error.message : "Não foi possível carregar suas sessões.");

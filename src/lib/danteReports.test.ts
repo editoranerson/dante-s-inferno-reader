@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COFFEE_RECEIPT_PREFIX } from "./danteCoffee";
-import { createDanteReportPayload, findReportUserMessage } from "./danteReports";
+import { canPenalizeReport, createDanteReportPayload, findReportUserMessage, isPersistedMessageId } from "./danteReports";
 
 describe("Dante user reports", () => {
   it("always creates a pending medium-severity report owned by the signed-in user", () => {
@@ -18,6 +18,7 @@ describe("Dante user reports", () => {
       reason_type: "other",
       severity: "medium",
       status: "pending",
+      reporter_type: "user",
     });
   });
 
@@ -39,5 +40,16 @@ describe("Dante user reports", () => {
         "a1",
       ),
     ).toBe("Mensagem do usuário não disponível no histórico recente.");
+  });
+
+  it("allows penalties only when Dante reported the user", () => {
+    expect(canPenalizeReport("dante")).toBe(true);
+    expect(canPenalizeReport("user")).toBe(false);
+    expect(canPenalizeReport("legacy")).toBe(false);
+  });
+
+  it("reports only messages saved with a real identifier", () => {
+    expect(isPersistedMessageId("8bcb56ad-d54e-49d2-a129-01582c74c387")).toBe(true);
+    expect(isPersistedMessageId("ai-123")).toBe(false);
   });
 });
