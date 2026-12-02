@@ -1,5 +1,10 @@
 # Roadmap
 
+## Correção do acesso ilimitado do ADMIN
+- [x] Repassar a identidade autenticada à verificação protegida de administrador, sem alterar créditos ou permissões.
+- [x] Testar ADMIN com saldo zero e usuário comum sem privilégio; publicar a função corrigida.
+- [ ] Validar conversa real do ADMIN: Supabase externo não permite gerar sessão neste ambiente.
+
 ## Gestão de denúncias
 - [ ] Separar origem, vincular mensagens exatas e preservar denúncias antigas sem adivinhar a origem.
 - [ ] Implementar ações administrativas auditadas: excluir mensagem, advertir, suspender, desbloquear, imunizar e resolver.

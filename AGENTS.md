@@ -41,5 +41,6 @@ use the editor.
 - Semantic shadcn color tokens map to the imported palette through surface variables with light-theme overrides; this keeps drawers and portaled menus opaque and legible in both themes.
 - Report mutations use authenticated TanStack functions and ownership/admin-checked atomic RPCs; snapshots and exact message IDs preserve evidence without deleting unrelated messages.
 - Admin authorization is backed by protected user_roles, not editable profile fields; both legacy is_admin overloads read that table for consistent existing access checks.
+- The imported Dante handler forwards the verified caller's bearer header only on its user client; authenticated role RPCs need that identity while the service client must remain privileged.
 - Report origins are explicit; historical unknown origins stay legacy and cannot trigger user penalties, preventing punishment for reporting Dante.
 - The imported browser Supabase session supplies server-function bearer headers; warning acknowledgements are owner-scoped and decisions retain an admin-only audit trail.

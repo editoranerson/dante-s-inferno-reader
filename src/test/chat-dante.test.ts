@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source.replace(/^import .*createClient.*;\s*
 
 const TARGET_ID = "8bcb56ad-d54e-49d2-a129-01582c74c387";
 
-async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
+async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
   const profile = {
     id: "test-user", full_name: "Anerson", role, credits: options.credits ?? 10, messages_today: 0,
     last_message_date: options.lastMessageDate ?? new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
@@ -26,7 +26,7 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
   const updates: Record<string, unknown>[] = [];
   const reads: Array<{ table: string; fields: string; limit: number; userId: string }> = [];
   const rpc = vi.fn((name: string) => {
-    if (name === "is_admin") return Promise.resolve({ data: role === "admin", error: options.authorizationError ? { message: "denied" } : null });
+    if (name === "is_admin") return Promise.resolve({ data: options.protectedAdmin ?? role === "admin", error: options.authorizationError ? { message: "denied" } : null });
     // Supabase's builder is thenable, not a Promise with .catch().
     return { then(resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) {
       return referralResult === "throw"
@@ -62,7 +62,13 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
   };
   const aiFetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(options.event === "analyze_affection" ? options.diagnosis ?? { pct: 80, title: "Parceiro de Ironias", summary: "Tem assunto e sabe brincar. Dá gosto conversar." } : { reply: options.reply ?? "Resposta de teste", energy_spent: 2, sarcasm_score: 30, flag: options.flag ?? null, coffee_accepted: options.accepted ?? true, coffee_decisions: options.decisions?.map((accepted, item_index) => ({ item_index, accepted })) }) }] } }] }), { status: 200 }));
   let handler: ((request: Request) => Promise<Response>) | undefined;
-  new Function("createClient", "Deno", "fetch", compiled)(() => client, {
+  const createClientMock = vi.fn((_url: string, _key: string, config: { global?: { headers?: { Authorization?: string } } }) => ({
+    ...client,
+    rpc: (...args: Parameters<typeof client.rpc>) => args[0] === "is_admin" && config.global?.headers?.Authorization !== "Bearer fake-test-token"
+      ? Promise.resolve({ data: false, error: null })
+      : rpc(...args),
+  }));
+  new Function("createClient", "Deno", "fetch", compiled)(createClientMock, {
     env: { get: () => "fake-test-value" },
     serve: (callback: typeof handler) => { handler = callback; },
   }, aiFetch);
@@ -71,10 +77,31 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
     method: "POST", headers: { Authorization: "Bearer fake-test-token", "Content-Type": "application/json" },
     body: JSON.stringify({ ...(options.donation ? { event_type: "coffee_donation" } : {}), ...(options.event ? { event_type: options.event, target_user_id: options.targetId ?? TARGET_ID } : {}), message: options.message ?? "Olá Dante", client_datetime: { context: "Hoje é 18 de novembro de 2026, horário local: 15:43 GMT-3 (fuso America/Fortaleza)." } }),
   }));
-  return { response, body: await response.json(), rpc, inserts, updates, aiFetch, reads };
+  return { response, body: await response.json(), rpc, inserts, updates, aiFetch, reads, createClientMock };
 }
 
 describe("Dante chat regression", () => {
+  it.each(["2020-01-01", new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10)])("allows protected ADMIN with zero credits on %s without resetting or charging", async (lastMessageDate) => {
+    const result = await send("user", "ok", { protectedAdmin: true, credits: 0, lastMessageDate });
+    expect(result.response.status).toBe(200);
+    expect(result.body.reply).toBe("Resposta de teste");
+    expect(result.body.credits).toBe(0);
+    expect(result.inserts).toHaveLength(1);
+    expect(result.updates).toHaveLength(0);
+    expect(result.rpc).toHaveBeenCalledWith("is_admin");
+    expect(result.rpc).not.toHaveBeenCalledWith("track_referral_credit_use", expect.anything());
+    expect(result.createClientMock.mock.calls[0]?.[2].global?.headers?.Authorization).toBe("Bearer fake-test-token");
+    expect(result.createClientMock.mock.calls[1]?.[2].global).toBeUndefined();
+  });
+
+  it("blocks a profile claiming admin with zero credits but no protected ADMIN role", async () => {
+    const result = await send("admin", "ok", { protectedAdmin: false, credits: 0 });
+    expect(result.body.error).toBe("no_credits");
+    expect(result.aiFetch).not.toHaveBeenCalled();
+    expect(result.inserts).toHaveLength(0);
+    expect(result.updates).toHaveLength(0);
+  });
+
   it("records Dante reports against the exact saved user message", async () => {
     const result = await send("user", "ok", { flag: { reason: "insult", severity: "high", block_minutes: 60 } });
     const saved = result.inserts[0] as Array<{ id: string; role: string }>;

@@ -108,6 +108,7 @@ Deno.serve(async (req: Request) => {
 
     const userClient = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authHeader } },
     });
     const { data: userData, error: userErr } =
       await userClient.auth.getUser(accessToken);
