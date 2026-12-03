@@ -151,6 +151,37 @@ Deno.serve(async (req: Request) => {
     let storedUserMessage = userMessage;
     let receipt: ReturnType<typeof buildDonationReceipt> | null = null;
 
+    // O Power é uma trava do servidor: desligar no Admin impede novas conversas
+    // mesmo para quem já estava com o chat aberto ou tenta chamar a função diretamente.
+    if (!isAdmin) {
+      const { data: powerContent, error: powerError } = await admin
+        .from("site_content")
+        .select("value")
+        .eq("key", "dante_power")
+        .maybeSingle();
+
+      if (powerError) {
+        console.error("[chat-dante] Não foi possível verificar o Power:", powerError);
+        return json({ error: "dante_power_unavailable" }, 503);
+      }
+
+      let powerEnabled = true;
+      let powerMessage = "O Dante está offline no momento.";
+      if (typeof powerContent?.value === "string" && powerContent.value) {
+        try {
+          const power = JSON.parse(powerContent.value) as { enabled?: unknown; message?: unknown };
+          powerEnabled = typeof power.enabled === "boolean" ? power.enabled : true;
+          if (typeof power.message === "string" && power.message.trim()) powerMessage = power.message;
+        } catch {
+          // Um valor antigo ou inválido não desliga o Dante sozinho.
+        }
+      }
+
+      if (!powerEnabled) {
+        return json({ error: "dante_offline", message: powerMessage }, 403);
+      }
+    }
+
         // Se a sessão estiver arquivada, bloqueia o envio de novas mensagens
     if (body.session_id) {
       const { data: session } = await admin

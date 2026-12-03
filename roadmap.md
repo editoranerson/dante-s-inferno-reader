@@ -5,6 +5,12 @@
 - [x] Testar ADMIN com saldo zero e usuário comum sem privilégio; publicar a função corrigida.
 - [ ] Validar conversa real do ADMIN: Supabase externo não permite gerar sessão neste ambiente.
 
+## Power do Dante
+- [x] Bloquear no servidor mensagens de não-ADMIN quando o Power estiver desligado, sem IA, créditos ou gravação.
+- [x] Atualizar o Power no chat aberto a cada 30 segundos e revalidar antes de cada envio.
+- [x] Testar ADMIN e usuário comum, publicar a função e confirmar a compilação da interface.
+- [ ] Validar com uma conta real não-ADMIN: o ambiente não fornece essa sessão autenticada.
+
 ## Gestão de denúncias
 - [x] Separar origem, vincular mensagens exatas e preservar denúncias antigas sem adivinhar a origem.
 - [x] Implementar ações administrativas auditadas: excluir mensagem, advertir, suspender, desbloquear, imunizar e resolver.

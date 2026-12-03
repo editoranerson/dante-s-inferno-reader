@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source.replace(/^import .*createClient.*;\s*
 
 const TARGET_ID = "8bcb56ad-d54e-49d2-a129-01582c74c387";
 
-async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
+async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; powerEnabled?: boolean; powerMessage?: string; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
   const profile = {
     id: "test-user", full_name: "Anerson", role, credits: options.credits ?? 10, messages_today: 0,
     last_message_date: options.lastMessageDate ?? new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
@@ -46,7 +46,7 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
         select: (value: string) => { fields = value; return builder; },
         eq: (key: string, value: string) => { if (key === "id" || key === "user_id") rowId = value; return builder; },
         gte: () => builder, order: () => builder, limit: (value: number) => { limit = value; return builder; },
-        maybeSingle: async () => ({ data: patch ? { id: rowId, ...patch } : rowId !== profile.id && options.missingTarget ? null : { ...profile, id: rowId }, error: patch && options.saveError ? { message: "save failed" } : null }),
+        maybeSingle: async () => ({ data: table === "site_content" ? { value: JSON.stringify({ enabled: options.powerEnabled ?? true, message: options.powerMessage ?? "Manutenção do Dante" }) } : patch ? { id: rowId, ...patch } : rowId !== profile.id && options.missingTarget ? null : { ...profile, id: rowId }, error: patch && options.saveError ? { message: "save failed" } : null }),
         insert: (rows: unknown) => { inserts.push(rows); return builder; },
         update: (values: Record<string, unknown>) => { updates.push(values); patch = values; return builder; },
         then: (resolve: (value: unknown) => unknown) => {
@@ -81,6 +81,24 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
 }
 
 describe("Dante chat regression", () => {
+  it("blocks a common user while Power is off before AI, credits or message writes", async () => {
+    const result = await send("user", "ok", { powerEnabled: false, powerMessage: "Dante foi almoçar." });
+    expect(result.response.status).toBe(403);
+    expect(result.body).toEqual({ error: "dante_offline", message: "Dante foi almoçar." });
+    expect(result.aiFetch).not.toHaveBeenCalled();
+    expect(result.inserts).toHaveLength(0);
+    expect(result.updates).toHaveLength(0);
+    expect(result.rpc).not.toHaveBeenCalledWith("track_referral_credit_use", expect.anything());
+  });
+
+  it("keeps ADMIN available while Power is off", async () => {
+    const result = await send("admin", "ok", { protectedAdmin: true, powerEnabled: false });
+    expect(result.response.status).toBe(200);
+    expect(result.body.reply).toBe("Resposta de teste");
+    expect(result.aiFetch).toHaveBeenCalledOnce();
+    expect(result.inserts).toHaveLength(1);
+  });
+
   it.each(["2020-01-01", new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10)])("allows protected ADMIN with zero credits on %s without resetting or charging", async (lastMessageDate) => {
     const result = await send("user", "ok", { protectedAdmin: true, credits: 0, lastMessageDate });
     expect(result.response.status).toBe(200);

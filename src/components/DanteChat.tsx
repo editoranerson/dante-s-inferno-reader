@@ -377,14 +377,18 @@ export function DanteChat() {
   useEffect(() => {
     if (!open || isAdmin) return;
     let cancelled = false;
+    const refreshPower = async () => {
+      const state = await fetchDantePower();
+      if (!cancelled) setPowerState(state);
+    };
     fetchDanteBreaks(true).then((rows) => {
       if (!cancelled) setBreaks(rows);
     });
-    fetchDantePower().then((s) => {
-      if (!cancelled) setPowerState(s);
-    });
+    void refreshPower();
+    const id = setInterval(() => void refreshPower(), 30000);
     return () => {
       cancelled = true;
+      clearInterval(id);
     };
   }, [open, isAdmin]);
 
@@ -441,6 +445,16 @@ export function DanteChat() {
     setSarcasmScore(null);
 
     try {
+      if (!isAdmin) {
+        const latestPower = await fetchDantePower();
+        setPowerState(latestPower);
+        if (!latestPower.enabled) {
+          setMessages((prev) => prev.filter((message) => message.id !== userMsg.id));
+          setInput(userMsg.content);
+          return;
+        }
+      }
+
       const { data: session } = await supabase.auth.getSession();
       if (!session.session) {
         toast("Sessão expirada. Faça login novamente.", "error");
@@ -463,6 +477,19 @@ export function DanteChat() {
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         console.error("[DanteChat] Edge function error:", res.status, errText);
+        if (res.status === 403 && errText.includes("dante_offline")) {
+          let offlineMessage = "O Dante está offline no momento.";
+          try {
+            const offline = JSON.parse(errText) as { message?: unknown };
+            if (typeof offline.message === "string" && offline.message.trim()) offlineMessage = offline.message;
+          } catch {
+            // Mantém o aviso padrão se a resposta não trouxer JSON válido.
+          }
+          setPowerState((previous) => ({ ...previous, enabled: false, message: offlineMessage }));
+          setMessages((prev) => prev.filter((message) => message.id !== userMsg.id));
+          setInput(userMsg.content);
+          return;
+        }
         let friendly: string;
         if (res.status === 401) {
           friendly =
