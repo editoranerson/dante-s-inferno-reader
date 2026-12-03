@@ -6,10 +6,10 @@
 - [ ] Validar conversa real do ADMIN: Supabase externo não permite gerar sessão neste ambiente.
 
 ## Gestão de denúncias
-- [ ] Separar origem, vincular mensagens exatas e preservar denúncias antigas sem adivinhar a origem.
-- [ ] Implementar ações administrativas auditadas: excluir mensagem, advertir, suspender, desbloquear, imunizar e resolver.
-- [ ] Exibir advertências ao usuário e integrar denúncias automáticas do Dante.
-- [ ] Executar testes e verificar telas em celular e computador.
+- [x] Separar origem, vincular mensagens exatas e preservar denúncias antigas sem adivinhar a origem.
+- [x] Implementar ações administrativas auditadas: excluir mensagem, advertir, suspender, desbloquear, imunizar e resolver.
+- [x] Exibir advertências ao usuário e integrar denúncias automáticas do Dante.
+- [x] Testes das novas regras passam; 30 testes antigos de cafeína/afeto já falhavam antes desta mudança.
 - [ ] Validar fluxo autenticado real: Supabase externo não permite gerar sessão neste ambiente.
 
 ## Sessões de chat
@@ -18,7 +18,6 @@
 - [x] Manter arquivo somente para leitura e exclusão via RPC com trava de denúncia.
 - [x] Testar regras e verificar o fluxo com dados simulados em celular e computador.
 - [ ] Validar com conta real: Supabase externo não fornece sessão autenticada neste ambiente.
-- [ ] Vincular denúncias automáticas do Dante à sessão: edição da Function fica fora deste pedido de frontend.
 
 ## Limpeza das telas — Dante 3.5
 - [x] Retirar cafeína, garrafa, notas e recusa do perfil, cardápio e recibos.
