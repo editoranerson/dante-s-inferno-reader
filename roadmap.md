@@ -1,11 +1,11 @@
 # Roadmap
 
 ## Cotas diárias e mensais do Dante
-- [ ] Aplicar limites Free 10/50, Plus 12/60, Premium 15/75 e Premium+ 20/100 (dia/mês), com ADMIN ilimitado.
-- [ ] Renovar o ciclo de assinantes na data do plano e o Free no dia 1º; impedir consumo após o teto mensal.
-- [ ] Bloquear novas mensagens no chat e exibir banner para upgrade ou compra de créditos.
-- [ ] Mostrar consumo diário e mensal no card de assinatura do perfil.
-- [ ] Testar valores e bloqueios, publicar a função e validar a interface.
+- [x] Aplicar limites Free 10/50, Plus 12/60, Premium 15/75 e Premium+ 20/100 (dia/mês), com ADMIN ilimitado.
+- [x] Renovar o ciclo de assinantes na data do plano e o Free no dia 1º; impedir consumo após o teto mensal.
+- [x] Bloquear novas mensagens no chat e exibir banner para upgrade ou compra de créditos.
+- [x] Mostrar consumo diário e mensal no card de assinatura do perfil.
+- [x] Testar 15 regras, publicar a função e validar a página pública de Planos no navegador.
 - [ ] Validar com conta real: o Supabase externo não fornece sessão autenticada neste ambiente.
 
 ## Correção do acesso ilimitado do ADMIN

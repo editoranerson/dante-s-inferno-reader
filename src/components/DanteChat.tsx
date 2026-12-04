@@ -419,11 +419,13 @@ export function DanteChat() {
 
   const powerOff = !isAdmin && !powerState.enabled;
   const quota = getMessageQuotaState(profile, isAdmin);
-  const quotaExhaustion = quota.exhaustion === "monthly"
-    ? "monthly"
-    : !isAdmin && credits <= 0
-      ? "daily"
-      : quota.exhaustion;
+  const quotaExhaustion = !profile || isAdmin
+    ? null
+    : quota.exhaustion === "monthly"
+      ? "monthly"
+      : credits <= 0
+        ? "daily"
+        : quota.exhaustion;
   const quotaRenewalLabel = quota.renewalAt
     ? new Date(quota.renewalAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
     : "o próximo ciclo";
