@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { ChatSessionsDrawer } from "@/components/ChatSessionsDrawer";
 import { canSendToSession, fetchChatSessions, fetchSessionLimit, mutateChatSession, sessionHistoryScope, type ChatSession } from "@/lib/chatSessions";
 import { getSelectedWallpaper } from "@/lib/wallpapers";
+import { getMessageQuotaState } from "@/lib/messageQuota";
 import {
   formatBlockCountdown,
   getActiveDanteBlock,
@@ -417,6 +418,15 @@ export function DanteChat() {
   }, [input]);
 
   const powerOff = !isAdmin && !powerState.enabled;
+  const quota = getMessageQuotaState(profile, isAdmin);
+  const quotaExhaustion = quota.exhaustion === "monthly"
+    ? "monthly"
+    : !isAdmin && credits <= 0
+      ? "daily"
+      : quota.exhaustion;
+  const quotaRenewalLabel = quota.renewalAt
+    ? new Date(quota.renewalAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : "o próximo ciclo";
 
   const maybeShowChatAd = async (anchorId: string) => {
     interactionsRef.current += 1;
@@ -432,7 +442,7 @@ export function DanteChat() {
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || loading || historyLoading || !sessionWritable || !user || activeBreak || powerOff || danteBlock) return;
+    if (!input.trim() || loading || historyLoading || !sessionWritable || !user || activeBreak || powerOff || danteBlock || quotaExhaustion) return;
 
     const userMsg: UIMessage = {
       id: `temp-${Date.now()}`,
@@ -548,13 +558,11 @@ export function DanteChat() {
         }
       }
 
-      if (data.error === "no_credits") {
+      if (data.error === "monthly_limit" || data.error === "no_credits") {
         setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
-        toast(
-          "Você não tem Créditos suficientes. Visite a Loja de Recompensas para comprar mais!",
-          "error",
-        );
-        setCredits(0);
+        if (typeof data.credits === "number") setCredits(data.credits);
+        if (data.error === "no_credits") setCredits(0);
+        await refreshProfile();
         return;
       }
 
@@ -1009,6 +1017,26 @@ export function DanteChat() {
                   </span>
                 </div>
               )}
+              {quotaExhaustion && (
+                <div className="mb-3 rounded-xl border border-gold-400/25 bg-gold-400/5 p-3" role="status">
+                  <p className="text-sm font-semibold text-grape-50">
+                    {quotaExhaustion === "monthly" ? "Teto mensal atingido" : "Cota de hoje esgotada"}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-grape-200/70">
+                    {quotaExhaustion === "monthly"
+                      ? `Você usou ${quota.monthlyUsed}/${quota.monthlyLimit} mensagens do ciclo. Renova em ${quotaRenewalLabel}.`
+                      : `Você usou seus ${quota.dailyLimit} créditos de hoje. Eles renovam à meia-noite.`}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button size="sm" onClick={() => { setOpen(false); navigateTo({ name: "planos" }); }}>
+                      <Rocket /> Fazer upgrade
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => { setOpen(false); navigateTo({ name: "loja" }); }}>
+                      <Coins /> Comprar créditos
+                    </Button>
+                  </div>
+                </div>
+              )}
               <div className="flex items-end gap-2">
                 <textarea
                   ref={textareaRef}
@@ -1023,21 +1051,23 @@ export function DanteChat() {
                       sendMessage();
                     }
                   }}
-                  disabled={loading || historyLoading || !!historyError || !!activeBreak || powerOff || !!danteBlock}
+                  disabled={loading || historyLoading || !!historyError || !!activeBreak || powerOff || !!danteBlock || !!quotaExhaustion}
                   placeholder={
-                    danteBlock
+                    quotaExhaustion
+                      ? "Limite atingido · faça upgrade ou compre créditos..."
+                      : danteBlock
                       ? `Conversa liberada em ${formatBlockCountdown(danteBlock.until, blockNow)}...`
                       : activeBreak || powerOff
                         ? "Dante indisponível no momento..."
                         : "Escreva sua mensagem..."
                   }
                   rows={1}
-                  className={`dante-chat-input flex-1 resize-none rounded-2xl border border-white/10 bg-ink-700/60 px-4 py-2.5 text-sm text-grape-50 placeholder:text-grape-200/40 outline-none transition ${activeBreak || powerOff || danteBlock ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`dante-chat-input flex-1 resize-none rounded-2xl border border-white/10 bg-ink-700/60 px-4 py-2.5 text-sm text-grape-50 placeholder:text-grape-200/40 outline-none transition ${activeBreak || powerOff || danteBlock || quotaExhaustion ? "cursor-not-allowed opacity-50" : ""}`}
                   style={{ maxHeight: "120px" }}
                 />
                 <button
                   onClick={sendMessage}
-                  disabled={loading || historyLoading || !!historyError || !input.trim() || !!activeBreak || powerOff || !!danteBlock}
+                  disabled={loading || historyLoading || !!historyError || !input.trim() || !!activeBreak || powerOff || !!danteBlock || !!quotaExhaustion}
                   className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition disabled:opacity-50"
                   style={{ background: DANTE_GRADIENT }}
                   aria-label="Enviar"

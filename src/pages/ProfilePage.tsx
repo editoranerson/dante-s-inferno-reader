@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { navigateTo } from '@/lib/router';
 import { useToast } from '@/components/Toast';
 import { SubscriptionBadge } from '@/components/SubscriptionBadge';
-import { getEffectivePlan, getPlanInfo, isSubscriptionActive } from '@/lib/plans';
+import { getEffectivePlan, getPlanInfo } from '@/lib/plans';
+import { getMessageQuotaState } from '@/lib/messageQuota';
 import { AmbassadorPanel } from '@/components/AmbassadorPanel';
 import { AmbassadorAdminPanel } from '@/components/AmbassadorAdminPanel';
 
@@ -57,6 +58,11 @@ export function ProfilePage() {
       </div>
     );
   }
+
+  const quota = getMessageQuotaState(profile, isAdmin);
+  const quotaRenewalLabel = quota.renewalAt
+    ? new Date(quota.renewalAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : '—';
 
   const tabs: { id: Tab; label: string; icon: typeof UserCircle; show: boolean }[] = [
     { id: 'overview', label: 'Meus Dados', icon: UserCircle, show: true },
@@ -202,21 +208,35 @@ export function ProfilePage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-white/10 bg-white/5 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-grape-200/60">
-                  Créditos do Dante
+                  Mensagens hoje
                 </p>
-                <p className="mt-1 text-sm font-medium text-grape-50">
-                  {isAdmin ? 'Ilimitado' : `${profile.credits ?? 0} Créditos`}
+                <p className="mt-1 text-lg font-semibold text-grape-50">
+                  {isAdmin ? 'Ilimitado' : `${quota.dailyUsed} / ${quota.dailyLimit}`}
                 </p>
+                {!isAdmin && (
+                  <p className="mt-1 text-xs text-grape-200/60">
+                    {quota.dailyRemaining} {quota.dailyRemaining === 1 ? 'crédito disponível' : 'créditos disponíveis'}
+                  </p>
+                )}
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-grape-200/60">
-                  Expira em
+                  Consumo do ciclo mensal
                 </p>
-                <p className="mt-1 text-sm font-medium text-grape-50">
-                  {isSubscriptionActive(profile) && profile.plan_expires_at
-                    ? new Date(profile.plan_expires_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
-                    : '—'}
+                <p className="mt-1 text-lg font-semibold text-grape-50">
+                  {isAdmin ? 'Ilimitado' : `${quota.monthlyUsed} / ${quota.monthlyLimit}`}
                 </p>
+                {!isAdmin && (
+                  <>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-grape-400 transition-all"
+                        style={{ width: `${Math.min(100, (quota.monthlyUsed / quota.monthlyLimit) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-grape-200/60">Renova em {quotaRenewalLabel}</p>
+                  </>
+                )}
               </div>
             </div>
             {getEffectivePlan(profile) === 'free' && (

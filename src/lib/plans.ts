@@ -6,6 +6,7 @@ export interface PlanInfo {
   price: number;
   priceLabel: string;
   dailyLimit: number;
+  monthlyLimit: number;
   badgeLabel: string | null;
   badgeIcon: 'plus' | 'crown' | 'diamond' | null;
   highlight?: boolean;
@@ -18,6 +19,7 @@ export const PLANS: PlanInfo[] = [
     price: 0,
     priceLabel: 'Gratuito',
     dailyLimit: 10,
+    monthlyLimit: 50,
     badgeLabel: null,
     badgeIcon: null,
   },
@@ -26,7 +28,8 @@ export const PLANS: PlanInfo[] = [
     name: 'Dante Plus',
     price: 4.9,
     priceLabel: 'R$ 4,90/mês',
-    dailyLimit: 20,
+    dailyLimit: 12,
+    monthlyLimit: 60,
     badgeLabel: 'Plus',
     badgeIcon: 'plus',
   },
@@ -35,7 +38,8 @@ export const PLANS: PlanInfo[] = [
     name: 'Dante Premium',
     price: 9.9,
     priceLabel: 'R$ 9,90/mês',
-    dailyLimit: 40,
+    dailyLimit: 15,
+    monthlyLimit: 75,
     badgeLabel: 'Premium',
     badgeIcon: 'crown',
     highlight: true,
@@ -45,7 +49,8 @@ export const PLANS: PlanInfo[] = [
     name: 'Dante Premium+',
     price: 19.9,
     priceLabel: 'R$ 19,90/mês',
-    dailyLimit: 100,
+    dailyLimit: 20,
+    monthlyLimit: 100,
     badgeLabel: 'Premium+',
     badgeIcon: 'diamond',
   },
@@ -62,6 +67,10 @@ export function getPlanInfo(plan: PlanType): PlanInfo {
 
 export function getDailyLimit(plan: PlanType): number {
   return getPlanInfo(plan).dailyLimit;
+}
+
+export function getMonthlyLimit(plan: PlanType): number {
+  return getPlanInfo(plan).monthlyLimit;
 }
 
 export function isSubscriptionActive(profile: {

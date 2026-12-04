@@ -32,6 +32,8 @@ export interface Profile {
   plan_expires_at: string | null;
   messages_today: number;
   last_message_date: string | null;
+  messages_month: number;
+  monthly_cycle_start: string;
   caffeine_level: number | null;
   caffeine_bottle: number | null;
   dante_blocked_until: string | null;

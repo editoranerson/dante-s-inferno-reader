@@ -11,10 +11,13 @@ const compiled = ts.transpileModule(source.replace(/^import .*createClient.*;\s*
 
 const TARGET_ID = "8bcb56ad-d54e-49d2-a129-01582c74c387";
 
-async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; powerEnabled?: boolean; powerMessage?: string; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
+async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; plan?: "free" | "dante_plus" | "dante_premium" | "dante_premium_plus"; planExpiresAt?: string | null; monthlyUsed?: number; monthlyCycleStart?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; powerEnabled?: boolean; powerMessage?: string; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
   const profile = {
     id: "test-user", full_name: "Anerson", role, credits: options.credits ?? 10, messages_today: 0,
     last_message_date: options.lastMessageDate ?? new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    plan: options.plan ?? "free", plan_expires_at: options.planExpiresAt ?? null,
+    messages_month: options.monthlyUsed ?? 0,
+    monthly_cycle_start: options.monthlyCycleStart ?? `${new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 7)}-01T00:00:00-03:00`,
     caffeine_level: options.caffeine ?? 75, caffeine_bottle: 80,
   };
   const donatedAt = new Date().toISOString();
@@ -81,6 +84,54 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
 }
 
 describe("Dante chat regression", () => {
+  it("blocks the 51st Free message at the 50-message monthly cap before AI or writes", async () => {
+    const result = await send("user", "ok", { monthlyUsed: 50 });
+    expect(result.body).toMatchObject({ error: "monthly_limit", limit_type: "monthly", messages_month: 50, monthly_limit: 50 });
+    expect(result.aiFetch).not.toHaveBeenCalled();
+    expect(result.inserts).toHaveLength(0);
+    expect(result.updates).toHaveLength(0);
+  });
+
+  it("charges both daily and monthly counters on the 50th Free message", async () => {
+    const result = await send("user", "ok", { monthlyUsed: 49 });
+    expect(result.response.status).toBe(200);
+    expect(result.body.messages_month).toBe(50);
+    expect(result.body.credits).toBe(9);
+    expect(result.updates).toContainEqual({ credits: 9, messages_today: 1, messages_month: 50 });
+  });
+
+  it("keeps ADMIN unlimited beyond the Free monthly cap", async () => {
+    const result = await send("admin", "ok", { protectedAdmin: true, monthlyUsed: 50 });
+    expect(result.response.status).toBe(200);
+    expect(result.body.reply).toBe("Resposta de teste");
+    expect(result.body.messages_month).toBeNull();
+    expect(result.aiFetch).toHaveBeenCalledOnce();
+  });
+
+  it("does not count or block a coffee donation at the monthly cap", async () => {
+    const result = await send("user", "ok", { donation: true, message: "", monthlyUsed: 50, credits: 0 });
+    expect(result.response.status).toBe(200);
+    expect(result.body.messages_month).toBe(50);
+    expect(result.body.credits).toBe(0);
+    expect(result.updates).toHaveLength(0);
+  });
+
+  it("resets a Free counter when a new civil month begins", async () => {
+    const result = await send("user", "ok", { monthlyUsed: 50, monthlyCycleStart: "2026-11-01T00:00:00-03:00" });
+    expect(result.response.status).toBe(200);
+    expect(result.body.messages_month).toBe(1);
+    expect(result.updates).toContainEqual(expect.objectContaining({ messages_month: 0 }));
+  });
+
+  it("renews a Plus daily balance to 12 without changing its subscription cycle", async () => {
+    const cycleStart = "2026-11-20T00:00:00Z";
+    const result = await send("user", "ok", { plan: "dante_plus", planExpiresAt: "2027-12-20T00:00:00Z", monthlyCycleStart: cycleStart, lastMessageDate: "2020-01-01", credits: 0 });
+    expect(result.response.status).toBe(200);
+    expect(result.body.credits).toBe(11);
+    expect(result.updates).toContainEqual({ messages_today: 0, last_message_date: expect.any(String), credits: 12 });
+    expect(result.updates.some((update) => Object.hasOwn(update, "monthly_cycle_start"))).toBe(false);
+  });
+
   it("blocks a common user while Power is off before AI, credits or message writes", async () => {
     const result = await send("user", "ok", { powerEnabled: false, powerMessage: "Dante foi almoçar." });
     expect(result.response.status).toBe(403);

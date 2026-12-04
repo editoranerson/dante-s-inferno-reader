@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Créditos diários do Dante: recarga automática (não acumulativa)
--- Rode este script no SQL Editor do Supabase.
+-- Script legado. A cota mensal e as renovações completas estão na migração de 04/12/2026.
 -- =====================================================================
 
 -- Limite diário por plano (mesma tabela usada no frontend em src/lib/plans.ts)
@@ -12,9 +12,9 @@ AS $$
   SELECT CASE
     WHEN p_plan IS NULL OR p_plan = 'free' THEN 10
     WHEN p_expires IS NULL OR p_expires <= now() THEN 10
-    WHEN p_plan = 'dante_plus' THEN 20
-    WHEN p_plan = 'dante_premium' THEN 40
-    WHEN p_plan = 'dante_premium_plus' THEN 100
+    WHEN p_plan = 'dante_plus' THEN 12
+    WHEN p_plan = 'dante_premium' THEN 15
+    WHEN p_plan = 'dante_premium_plus' THEN 20
     ELSE 10
   END;
 $$;

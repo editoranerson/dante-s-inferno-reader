@@ -1773,7 +1773,9 @@ export type Database = {
           full_name: string
           id: string
           last_message_date: string | null
+          messages_month: number
           messages_today: number
+          monthly_cycle_start: string
           phone: string
           plan: string
           plan_expires_at: string | null
@@ -1798,7 +1800,9 @@ export type Database = {
           full_name?: string
           id: string
           last_message_date?: string | null
+          messages_month?: number
           messages_today?: number
+          monthly_cycle_start?: string
           phone?: string
           plan?: string
           plan_expires_at?: string | null
@@ -1822,7 +1826,9 @@ export type Database = {
           full_name?: string
           id?: string
           last_message_date?: string | null
+          messages_month?: number
           messages_today?: number
+          monthly_cycle_start?: string
           phone?: string
           plan?: string
           plan_expires_at?: string | null
@@ -2658,6 +2664,10 @@ export type Database = {
         Returns: Json
       }
       plan_daily_limit: {
+        Args: { p_expires: string; p_plan: string }
+        Returns: number
+      }
+      plan_monthly_limit: {
         Args: { p_expires: string; p_plan: string }
         Returns: number
       }

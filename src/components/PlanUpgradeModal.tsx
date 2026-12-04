@@ -56,7 +56,7 @@ export function PlanUpgradeModal({
                 {plan.priceLabel.split('/')[0]}
                 <span className="text-sm font-normal text-grape-200/60">/mês</span>
               </p>
-              <p className="mt-1 text-sm text-grape-200/70">{plan.dailyLimit} mensagens/dia</p>
+              <p className="mt-1 text-sm text-grape-200/70">{plan.dailyLimit} mensagens/dia · {plan.monthlyLimit}/mês</p>
               <button
                 onClick={() => startCheckout(plan.id)}
                 disabled={isCurrent}
@@ -97,6 +97,7 @@ export function PlanComparisonTable() {
             <th className="py-3 pr-4 font-semibold">Plano</th>
             <th className="py-3 px-4 font-semibold">Preço</th>
             <th className="py-3 px-4 font-semibold">Mensagens/dia</th>
+            <th className="py-3 px-4 font-semibold">Mensagens/mês</th>
             <th className="py-3 pl-4 font-semibold">Selo</th>
           </tr>
         </thead>
@@ -115,6 +116,7 @@ export function PlanComparisonTable() {
                 <td className="py-3 pr-4 font-medium text-grape-50">{plan.name}</td>
                 <td className="py-3 px-4 text-grape-200/80">{plan.priceLabel}</td>
                 <td className="py-3 px-4 text-grape-200/80">{plan.dailyLimit}</td>
+                <td className="py-3 px-4 text-grape-200/80">{plan.monthlyLimit}</td>
                 <td className="py-3 pl-4">
                   {plan.badgeLabel ? (
                     <span

@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
     const { data: profile } = await admin
       .from("profiles")
       .select(
-        "id, full_name, role, plan, plan_expires_at, credits, messages_today, last_message_date, dante_blocked_until, dante_block_reason, dante_immunity",
+        "id, full_name, role, plan, plan_expires_at, credits, messages_today, last_message_date, messages_month, monthly_cycle_start, dante_blocked_until, dante_block_reason, dante_immunity",
       )
       .eq("id", userId)
       .maybeSingle();
@@ -258,24 +258,35 @@ Deno.serve(async (req: Request) => {
 
     const activeApiKey = isAdmin && adminApiKey ? adminApiKey : apiKey;
 
-    // 2. CONTROLE DIÁRIO DE CRÉDITOS
+    // 2. COTAS DIÁRIA E MENSAL (a doação de café nunca consome mensagens)
+    let monthlyRenewalAt: string | null = null;
     if (!isAdmin && !isDonation) {
       const todayStr = new Date(Date.now() - 3 * 60 * 60 * 1000)
         .toISOString()
         .slice(0, 10);
+      const active = Boolean(
+        profile.plan_expires_at &&
+        new Date(profile.plan_expires_at as string).getTime() > Date.now(),
+      );
+      const effectivePlan = active ? profile.plan : "free";
+      const dailyLimit =
+        effectivePlan === "dante_plus"
+          ? 12
+          : effectivePlan === "dante_premium"
+            ? 15
+            : effectivePlan === "dante_premium_plus"
+              ? 20
+              : 10;
+      const monthlyLimit =
+        effectivePlan === "dante_plus"
+          ? 60
+          : effectivePlan === "dante_premium"
+            ? 75
+            : effectivePlan === "dante_premium_plus"
+              ? 100
+              : 50;
+
       if (profile.last_message_date !== todayStr) {
-        const active =
-          profile.plan_expires_at &&
-          new Date(profile.plan_expires_at as string).getTime() > Date.now();
-        const effectivePlan = active ? profile.plan : "free";
-        const dailyLimit =
-          effectivePlan === "dante_plus"
-            ? 20
-            : effectivePlan === "dante_premium"
-              ? 40
-              : effectivePlan === "dante_premium_plus"
-                ? 100
-                : 10;
         await admin
           .from("profiles")
           .update({
@@ -288,8 +299,54 @@ Deno.serve(async (req: Request) => {
         profile.credits = dailyLimit;
       }
 
+      const now = new Date();
+      const fortalezaMonth = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Fortaleza",
+        year: "numeric",
+        month: "2-digit",
+      }).format(now);
+      const [year, month] = fortalezaMonth.split("-").map(Number);
+      const freeCycleStart = `${year}-${String(month).padStart(2, "0")}-01T00:00:00-03:00`;
+      const expectedCycleStart = active
+        ? String(profile.monthly_cycle_start ?? new Date(new Date(profile.plan_expires_at).getTime() - 30 * 24 * 60 * 60 * 1000).toISOString())
+        : freeCycleStart;
+      const nextFreeMonth = new Date(Date.UTC(year, month, 1));
+      monthlyRenewalAt = active
+        ? String(profile.plan_expires_at)
+        : `${nextFreeMonth.toISOString().slice(0, 10)}T00:00:00-03:00`;
+
+      const storedCycleTime = profile.monthly_cycle_start
+        ? new Date(profile.monthly_cycle_start).getTime()
+        : Number.NaN;
+      if (storedCycleTime !== new Date(expectedCycleStart).getTime()) {
+        await admin
+          .from("profiles")
+          .update({ messages_month: 0, monthly_cycle_start: expectedCycleStart })
+          .eq("id", userId);
+        profile.messages_month = 0;
+        profile.monthly_cycle_start = expectedCycleStart;
+      }
+
+      if ((profile.messages_month ?? 0) >= monthlyLimit) {
+        return json({
+          error: "monthly_limit",
+          limit_type: "monthly",
+          credits: profile.credits ?? 0,
+          messages_month: profile.messages_month ?? 0,
+          monthly_limit: monthlyLimit,
+          cycle_renews_at: monthlyRenewalAt,
+        });
+      }
+
       if ((profile.credits ?? 0) <= 0) {
-        return json({ error: "no_credits" }, 200);
+        return json({
+          error: "no_credits",
+          limit_type: "daily",
+          credits: 0,
+          messages_month: profile.messages_month ?? 0,
+          monthly_limit: monthlyLimit,
+          cycle_renews_at: monthlyRenewalAt,
+        });
       }
     }
 
@@ -536,6 +593,7 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
         .update({
           credits: updatedCredits,
           messages_today: (profile.messages_today ?? 0) + 1,
+          messages_month: (profile.messages_month ?? 0) + 1,
         })
         .eq("id", userId);
 
@@ -600,6 +658,8 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
       donation: isDonation,
       coffee_receipt: isDonation ? receipt : undefined,
       credits: updatedCredits,
+      messages_month: isAdmin ? null : (profile.messages_month ?? 0) + (isDonation ? 0 : 1),
+      cycle_renews_at: monthlyRenewalAt,
       sarcasm_score: sarcasmScore,
       blocked: Boolean(profileUpdates.dante_blocked_until),
       blocked_until: profileUpdates.dante_blocked_until ?? null,

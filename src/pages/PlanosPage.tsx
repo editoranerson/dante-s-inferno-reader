@@ -99,6 +99,10 @@ export function PlanosPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <Check size={16} className="mt-0.5 flex-shrink-0 text-emerald-400" />
+                  Teto de {plan.monthlyLimit} interações por ciclo mensal
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check size={16} className="mt-0.5 flex-shrink-0 text-emerald-400" />
                   Renovação diária à meia-noite
                 </li>
                 {plan.id !== 'free' && (
@@ -137,7 +141,8 @@ export function PlanosPage() {
 
       <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
         <p className="text-sm text-grape-200/60">
-          Os créditos do Dante são renovados todos os dias à meia-noite.
+          Os créditos diários são renovados à meia-noite. O teto mensal do Free renova no dia 1º;
+          nos planos pagos, ele acompanha a renovação da assinatura.
           Cada interação (mensagem + resposta) consome 1 crédito.
           Dantes acumulados nos minijogos e tarefas não são consumidos no chat.
         </p>
