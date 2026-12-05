@@ -1,54 +1,65 @@
-import { useLayoutEffect } from 'react';
-import { Building2, DollarSign, Infinity, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Clock, Loader2, RefreshCw } from 'lucide-react';
 import { navigateTo } from '@/lib/router';
+import { useAuth } from '@/lib/auth';
+import { useServerFn } from '@tanstack/react-start';
+import { checkInfinitepayPayment } from '@/lib/infinitepay.functions';
+import { paymentReferenceSchema } from '@/lib/infinitepay';
+import { Button } from '@/components/ui/button';
 
 export function PaymentSuccessPage() {
-  useLayoutEffect(() => {
-    document.title = 'Pagamento Concluído — Querido Dante';
-  }, []);
+  const { user, loading, refreshProfile } = useAuth();
+  const check = useServerFn(checkInfinitepayPayment);
+  const [status, setStatus] = useState<'checking' | 'pending' | 'paid' | 'error'>('pending');
+  const [error, setError] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    let canceled = false;
+    const params = new URLSearchParams(window.location.search);
+    const reference = paymentReferenceSchema.safeParse({
+      orderId: params.get('order_nsu'), transactionNsu: params.get('transaction_nsu'), slug: params.get('slug'),
+    });
+    if (!reference.success) {
+      setStatus('error');
+      setError('O link não contém os dados da compra. Consulte seu plano no perfil.');
+      return;
+    }
+    setStatus('checking');
+    setError(null);
+    void check({ data: reference.data }).then(async (result) => {
+      if (canceled) return;
+      setStatus(result.status);
+      setExpiresAt(result.expiresAt);
+      setError(result.error);
+      if (result.status === 'paid') await refreshProfile();
+    }).catch(() => {
+      if (!canceled) { setStatus('error'); setError('Não foi possível confirmar agora. Tente novamente.'); }
+    });
+    return () => { canceled = true; };
+  }, [user?.id, loading, attempt]);
 
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md text-center animate-fade-in">
-        <div className="relative mx-auto mb-10 flex w-full max-w-xs items-center justify-between py-8">
-          <svg width="0" height="0" className="absolute">
-            <defs>
-              <linearGradient id="qd-pay-grad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#a06bff" />
-                <stop offset="100%" stopColor="#ff5e9d" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          <div className="absolute left-0 right-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-gradient-to-r from-grape-400/40 to-rose-400/40" />
-
-          <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-ink-800/80 shadow-lg">
-            <User stroke="url(#qd-pay-grad)" className="h-7 w-7" strokeWidth={1.5} />
-          </div>
-          <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-ink-800/80 shadow-lg">
-            <Building2 stroke="url(#qd-pay-grad)" className="h-7 w-7" strokeWidth={1.5} />
-          </div>
-          <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-ink-800/80 shadow-lg">
-            <Infinity stroke="url(#qd-pay-grad)" className="h-7 w-7" strokeWidth={1.5} />
-          </div>
-
-          <div className="absolute top-1/2 z-20 -translate-y-1/2 animate-pay-flow">
-            <div className="flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-mint-500 shadow-[0_0_20px_rgba(34,197,94,0.45)]">
-              <DollarSign className="h-5 w-5 text-white" strokeWidth={2.5} />
-            </div>
-          </div>
+      <div className="w-full max-w-md text-center">
+        {status === 'checking' ? <Loader2 className="mx-auto mb-6 h-14 w-14 animate-spin text-primary" /> :
+          status === 'paid' ? <CheckCircle2 className="mx-auto mb-6 h-14 w-14 text-primary" /> :
+          <Clock className="mx-auto mb-6 h-14 w-14 text-muted-foreground" />}
+        <h1 className="font-display text-3xl font-bold text-foreground">
+          {status === 'paid' ? 'Pagamento confirmado' : status === 'checking' ? 'Confirmando pagamento' : 'Aguardando confirmação'}
+        </h1>
+        <p role="status" className="mt-3 text-muted-foreground">
+          {!user && !loading ? 'Faça login na conta usada na compra para consultar seu pedido.' :
+            error ?? (status === 'paid' ? 'Seu plano já está liberado.' : 'O plano será liberado após a confirmação da InfinitePay.')}
+        </p>
+        {expiresAt && <p className="mt-3 text-sm text-muted-foreground">Válido até {new Date(expiresAt).toLocaleDateString('pt-BR')}.</p>}
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {!user ? <Button onClick={() => navigateTo({ name: 'login' })}>Fazer login</Button> :
+            status !== 'paid' && <Button disabled={status === 'checking'} onClick={() => setAttempt((n) => n + 1)}><RefreshCw /> Verificar pagamento</Button>}
+          <Button variant="outline" onClick={() => navigateTo({ name: user ? 'profile' : 'home' })}>{user ? 'Ir para meu perfil' : 'Voltar para o início'}</Button>
         </div>
-
-        <h1 className="font-display text-3xl font-bold text-grape-50">Pagamento Concluído</h1>
-        <p className="mt-3 text-grape-100/80">Sua assinatura foi concluída com sucesso.</p>
-
-        <button
-          type="button"
-          onClick={() => navigateTo({ name: 'home' })}
-          className="btn-primary mt-8"
-        >
-          Voltar para o início
-        </button>
       </div>
     </div>
   );

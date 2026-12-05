@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as PagamentoConcluidoRouteImport } from './routes/pagamento-concluido'
+import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as ApiPublicEleicaoRouteImport } from './routes/api/public/eleicao'
+import { Route as ApiPublicInfinitepayWebhookRouteImport } from './routes/api/public/infinitepay-webhook'
 import { Route as ApiPublicStripeCheckoutRouteImport } from './routes/api/public/stripe-checkout'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicVisualRouteImport } from './routes/api/public/visual'
@@ -26,11 +29,27 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PagamentoConcluidoRoute = PagamentoConcluidoRouteImport.update({
+  id: '/pagamento-concluido',
+  path: '/pagamento-concluido',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEleicaoRoute = ApiPublicEleicaoRouteImport.update({
   id: '/api/public/eleicao',
   path: '/api/public/eleicao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicInfinitepayWebhookRoute =
+  ApiPublicInfinitepayWebhookRouteImport.update({
+    id: '/api/public/infinitepay-webhook',
+    path: '/api/public/infinitepay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicStripeCheckoutRoute = ApiPublicStripeCheckoutRouteImport.update({
   id: '/api/public/stripe-checkout',
   path: '/api/public/stripe-checkout',
@@ -50,7 +69,10 @@ const ApiPublicVisualRoute = ApiPublicVisualRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/pagamento-concluido': typeof PagamentoConcluidoRoute
+  '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
+  '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/stripe-checkout': typeof ApiPublicStripeCheckoutRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/visual': typeof ApiPublicVisualRoute
@@ -58,7 +80,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/pagamento-concluido': typeof PagamentoConcluidoRoute
+  '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
+  '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/stripe-checkout': typeof ApiPublicStripeCheckoutRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/visual': typeof ApiPublicVisualRoute
@@ -67,7 +92,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/pagamento-concluido': typeof PagamentoConcluidoRoute
+  '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
+  '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/stripe-checkout': typeof ApiPublicStripeCheckoutRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/visual': typeof ApiPublicVisualRoute
@@ -77,7 +105,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/pagamento-concluido'
+    | '/planos'
     | '/api/public/eleicao'
+    | '/api/public/infinitepay-webhook'
     | '/api/public/stripe-checkout'
     | '/api/public/stripe-webhook'
     | '/api/public/visual'
@@ -85,7 +116,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/pagamento-concluido'
+    | '/planos'
     | '/api/public/eleicao'
+    | '/api/public/infinitepay-webhook'
     | '/api/public/stripe-checkout'
     | '/api/public/stripe-webhook'
     | '/api/public/visual'
@@ -93,7 +127,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/pagamento-concluido'
+    | '/planos'
     | '/api/public/eleicao'
+    | '/api/public/infinitepay-webhook'
     | '/api/public/stripe-checkout'
     | '/api/public/stripe-webhook'
     | '/api/public/visual'
@@ -102,7 +139,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  PagamentoConcluidoRoute: typeof PagamentoConcluidoRoute
+  PlanosRoute: typeof PlanosRoute
   ApiPublicEleicaoRoute: typeof ApiPublicEleicaoRoute
+  ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
   ApiPublicStripeCheckoutRoute: typeof ApiPublicStripeCheckoutRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicVisualRoute: typeof ApiPublicVisualRoute
@@ -124,11 +164,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pagamento-concluido': {
+      id: '/pagamento-concluido'
+      path: '/pagamento-concluido'
+      fullPath: '/pagamento-concluido'
+      preLoaderRoute: typeof PagamentoConcluidoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/eleicao': {
       id: '/api/public/eleicao'
       path: '/api/public/eleicao'
       fullPath: '/api/public/eleicao'
       preLoaderRoute: typeof ApiPublicEleicaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/infinitepay-webhook': {
+      id: '/api/public/infinitepay-webhook'
+      path: '/api/public/infinitepay-webhook'
+      fullPath: '/api/public/infinitepay-webhook'
+      preLoaderRoute: typeof ApiPublicInfinitepayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/stripe-checkout': {
@@ -158,7 +219,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  PagamentoConcluidoRoute: PagamentoConcluidoRoute,
+  PlanosRoute: PlanosRoute,
   ApiPublicEleicaoRoute: ApiPublicEleicaoRoute,
+  ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,
   ApiPublicStripeCheckoutRoute: ApiPublicStripeCheckoutRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicVisualRoute: ApiPublicVisualRoute,

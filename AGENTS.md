@@ -44,3 +44,5 @@ use the editor.
 - The imported Dante handler forwards the verified caller's bearer header only on its user client; authenticated role RPCs need that identity while the service client must remain privileged.
 - Report origins are explicit; historical unknown origins stay legacy and cannot trigger user penalties, preventing punishment for reporting Dante.
 - The imported browser Supabase session supplies server-function bearer headers; warning acknowledgements are owner-scoped and decisions retain an admin-only audit trail.
+- Payments use authenticated TanStack functions and an unsigned-provider webhook verified through payment_check; a service-only, row-locked RPC atomically activates benefits, preserves early-renewal quotas and prevents duplicate delivery/referral awards.
+- Disable new legacy-provider checkouts while retaining its signed webhook for existing paid subscriptions; this avoids abandoning existing customers during migration.

@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { navigateTo } from '@/lib/router';
 import { getEffectivePlan } from '@/lib/plans';
+import { Button } from '@/components/ui/button';
 
 export function PlanosPage() {
   const { user, profile } = useAuth();
@@ -18,7 +19,7 @@ export function PlanosPage() {
   const startCheckout = (planId: PlanType) => {
     if (planId === 'free') return;
     if (!user) {
-      toast('Faça login para assinar um plano.', 'info');
+      toast('Faça login para comprar um plano.', 'info');
       navigateTo({ name: 'login' });
       return;
     }
@@ -79,7 +80,7 @@ export function PlanosPage() {
               <p className="mt-1 text-3xl font-bold text-grape-50">
                 {plan.price === 0 ? 'Grátis' : plan.priceLabel.split('/')[0]}
                 {plan.price > 0 && (
-                  <span className="text-sm font-normal text-grape-200/60">/mês</span>
+                  <span className="text-sm font-normal text-muted-foreground">/30 dias</span>
                 )}
               </p>
 
@@ -121,19 +122,14 @@ export function PlanosPage() {
                 )}
               </ul>
 
-              <button
+              <Button
                 onClick={() => startCheckout(plan.id)}
-                disabled={isCurrent || isFree}
-                className={`mt-6 w-full rounded-full py-2.5 text-sm font-semibold transition ${
-                  isCurrent
-                    ? 'cursor-default border border-white/20 bg-white/5 text-grape-200/50'
-                    : isFree
-                      ? 'cursor-default border border-white/10 bg-white/5 text-grape-200/50'
-                      : 'bg-gradient-to-r from-sky2-400 to-rose-400 text-white hover:brightness-110 active:scale-[0.98]'
-                }`}
+                disabled={isFree}
+                variant={isFree ? 'outline' : 'default'}
+                className="mt-6 w-full"
               >
-                {isCurrent ? 'Plano atual' : isFree ? 'Plano padrão' : 'Assinar agora'}
-              </button>
+                {isFree ? (isCurrent ? 'Plano atual' : 'Plano padrão') : isCurrent ? 'Renovar por 30 dias' : 'Comprar por 30 dias'}
+              </Button>
             </div>
           );
         })}
@@ -142,7 +138,8 @@ export function PlanosPage() {
       <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
         <p className="text-sm text-grape-200/60">
           Os créditos diários são renovados à meia-noite. O teto mensal do Free renova no dia 1º;
-          nos planos pagos, ele acompanha a renovação da assinatura.
+          nos planos pagos, ele acompanha o ciclo do plano.
+          Os benefícios pagos duram 30 dias, sem cobrança automática.
           Cada interação (mensagem + resposta) consome 1 crédito.
           Dantes acumulados nos minijogos e tarefas não são consumidos no chat.
         </p>
@@ -150,12 +147,11 @@ export function PlanosPage() {
 
       {!user && (
         <div className="mt-6 text-center">
-          <button
+          <Button variant="link"
             onClick={() => navigateTo({ name: 'login' })}
-            className="text-sm text-grape-200/70 underline hover:text-grape-50"
           >
             Já tem conta? Faça login
-          </button>
+          </Button>
         </div>
       )}
       <SubscribeModal

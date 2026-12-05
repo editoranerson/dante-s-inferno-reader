@@ -1755,6 +1755,60 @@ export type Database = {
           },
         ]
       }
+      payment_orders: {
+        Row: {
+          amount_cents: number
+          benefit_expires_at: string | null
+          checkout_url: string | null
+          created_at: string
+          id: string
+          invoice_slug: string | null
+          paid_at: string | null
+          plan: string
+          status: string
+          transaction_nsu: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          benefit_expires_at?: string | null
+          checkout_url?: string | null
+          created_at?: string
+          id?: string
+          invoice_slug?: string | null
+          paid_at?: string | null
+          plan: string
+          status?: string
+          transaction_nsu?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          benefit_expires_at?: string | null
+          checkout_url?: string | null
+          created_at?: string
+          id?: string
+          invoice_slug?: string | null
+          paid_at?: string | null
+          plan?: string
+          status?: string
+          transaction_nsu?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           birthdate: string | null
@@ -2633,6 +2687,15 @@ export type Database = {
       ensure_daily_credits: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fulfill_infinitepay_order: {
+        Args: {
+          p_amount_cents: number
+          p_invoice_slug: string
+          p_order_id: string
+          p_transaction_nsu: string
+        }
+        Returns: Json
       }
       generate_referral_code: {
         Args: Record<PropertyKey, never>
