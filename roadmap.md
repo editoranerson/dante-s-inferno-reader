@@ -1,5 +1,11 @@
 # Roadmap
 
+## Loja com pagamento e pacotes híbridos
+- [ ] Permitir dinheiro, Dantes ou escolha entre ambos; cadastrar pacotes de Dantes, créditos e combos no ADMIN.
+- [ ] Integrar pedidos da loja à InfinitePay com reserva de estoque e entrega única dos dois saldos.
+- [ ] Testar regras, resgates e interface.
+- [ ] Validar compra real: depende de conta autenticada e pagamento na InfinitePay.
+
 ## Checkout InfinitePay
 - [ ] Trocar a compra dos planos por checkout hospedado, sem renovação automática, válido por 30 dias.
 - [ ] Registrar pedidos e confirmar pagamentos com entrega atômica e sem duplicidade.
