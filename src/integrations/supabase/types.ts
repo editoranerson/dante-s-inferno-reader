@@ -106,11 +106,13 @@ export type Database = {
       affiliate_custom_rules: {
         Row: {
           ambassador_id: string
+          commission_percent: number | null
           created_at: string
           credits_coins_per: number | null
           credits_threshold: number | null
           dantes_coins_per: number | null
           dantes_threshold: number | null
+          discount_percent: number | null
           id: string
           plan_coins_override: Json | null
           signup_coins: number | null
@@ -120,11 +122,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ambassador_id: string
+          commission_percent?: number | null
           created_at?: string
           credits_coins_per?: number | null
           credits_threshold?: number | null
           dantes_coins_per?: number | null
           dantes_threshold?: number | null
+          discount_percent?: number | null
           id?: string
           plan_coins_override?: Json | null
           signup_coins?: number | null
@@ -133,11 +137,13 @@ export type Database = {
         }
         Update: {
           ambassador_id?: string
+          commission_percent?: number | null
           created_at?: string
           credits_coins_per?: number | null
           credits_threshold?: number | null
           dantes_coins_per?: number | null
           dantes_threshold?: number | null
+          discount_percent?: number | null
           id?: string
           plan_coins_override?: Json | null
           signup_coins?: number | null
@@ -1755,16 +1761,89 @@ export type Database = {
           },
         ]
       }
+      payment_offers: {
+        Row: {
+          badge_text: string | null
+          created_at: string
+          credits_amount: number
+          dantes_amount: number
+          description: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_purchases_per_user: number | null
+          name: string
+          plan: string | null
+          plan_days: number
+          price_cents: number
+          sort_order: number
+          target_audience: string
+          target_max_days: number | null
+          target_min_days: number | null
+          target_user_ids: string[] | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_text?: string | null
+          created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_purchases_per_user?: number | null
+          name: string
+          plan?: string | null
+          plan_days?: number
+          price_cents: number
+          sort_order?: number
+          target_audience?: string
+          target_max_days?: number | null
+          target_min_days?: number | null
+          target_user_ids?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          badge_text?: string | null
+          created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_purchases_per_user?: number | null
+          name?: string
+          plan?: string | null
+          plan_days?: number
+          price_cents?: number
+          sort_order?: number
+          target_audience?: string
+          target_max_days?: number | null
+          target_min_days?: number | null
+          target_user_ids?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_orders: {
         Row: {
+          ambassador_id: string | null
           amount_cents: number
           benefit_expires_at: string | null
           checkout_url: string | null
           created_at: string
+          credits_amount: number
+          dantes_amount: number
+          discount_cents: number
           id: string
           invoice_slug: string | null
+          offer_id: string | null
+          original_amount_cents: number | null
           paid_at: string | null
-          plan: string
+          plan: string | null
           status: string
           transaction_nsu: string | null
           updated_at: string
@@ -1772,34 +1851,60 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ambassador_id?: string | null
           amount_cents: number
           benefit_expires_at?: string | null
           checkout_url?: string | null
           created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          discount_cents?: number
           id?: string
           invoice_slug?: string | null
+          offer_id?: string | null
+          original_amount_cents?: number | null
           paid_at?: string | null
-          plan: string
+          plan?: string | null
           status?: string
           transaction_nsu?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          ambassador_id?: string | null
           amount_cents?: number
           benefit_expires_at?: string | null
           checkout_url?: string | null
           created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          discount_cents?: number
           id?: string
           invoice_slug?: string | null
+          offer_id?: string | null
+          original_amount_cents?: number | null
           paid_at?: string | null
-          plan?: string
+          plan?: string | null
           status?: string
           transaction_nsu?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_orders_ambassador_id_fkey"
+            columns: ["ambassador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_orders_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "payment_offers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_orders_user_id_fkey"
             columns: ["user_id"]
