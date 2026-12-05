@@ -80,6 +80,9 @@ import { DanteReportsAdmin } from '@/components/admin/DanteReportsAdmin';
 import { OffersAdmin } from '@/components/admin/OffersAdmin';
 import { CoffeeReceiptCard } from '@/components/CoffeeReceiptCard';
 import { parseCoffeeReceipt } from '@/lib/danteCoffee';
+import { allowsDantes, allowsMoney, shopItemSchema, type PurchaseMode } from '@/lib/shop';
+import { formatBRL } from '@/lib/offers';
+import { Button } from '@/components/ui/button';
 
 type AdminTab =
   | 'personagens'
@@ -3010,7 +3013,7 @@ function ShopAdmin() {
     toast('Item excluído.', 'success'); load();
   };
 
-  const rewardLabels: Record<RewardType, string> = { giftcard: 'Gift-Card', file: 'Arquivo', card: 'Carta', credits: 'Créditos' };
+  const rewardLabels: Record<RewardType, string> = { giftcard: 'Gift-Card', file: 'Arquivo', card: 'Carta', credits: 'Créditos', dantes: 'Pacote de Dantes', combo: 'Dantes + Créditos' };
 
   return (
     <div>
@@ -3021,10 +3024,11 @@ function ShopAdmin() {
             <div key={s.id} className="card flex flex-col p-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-medium uppercase tracking-wider text-grape-200/50">{rewardLabels[s.reward_type]}</span>
-                <span className="text-xs text-gold-400">{s.price_dantes} Dantes</span>
+                <span className="text-right text-xs text-muted-foreground">{allowsDantes(s.purchase_mode) && `${s.price_dantes} Dantes`}{s.purchase_mode === 'both' && ' ou '}{allowsMoney(s.purchase_mode) && formatBRL(s.price_cents)}</span>
               </div>
               <p className="font-semibold text-grape-50">{s.name}</p>
               <p className="mt-1 text-xs text-grape-200/50 line-clamp-2">{s.description}</p>
+              {['dantes', 'combo'].includes(s.reward_type) && <p className="mt-2 text-sm text-foreground">{s.dantes_amount} Dantes{s.reward_type === 'combo' && ` + ${s.credits_amount} créditos de IA`}</p>}
               <p className="mt-2 text-xs text-grape-200/40">Estoque: {s.stock === 0 ? 'Esgotado' : s.stock === -1 ? 'Ilimitado' : s.stock} · {s.is_active ? 'Ativo' : 'Inativo'}</p>
               <div className="mt-3 flex gap-2">
                 <button onClick={() => setEditing(s)} className="flex-1 rounded-lg border border-white/10 py-1.5 text-sm text-grape-200 hover:bg-white/10"><Pencil size={14} className="inline" /></button>
@@ -3047,6 +3051,9 @@ function ShopItemForm({ item, onClose, onSaved }: { item: ShopItem | null; onClo
   const [description, setDescription] = useState(item?.description || '');
   const [rewardType, setRewardType] = useState<RewardType>(item?.reward_type || 'giftcard');
   const [price, setPrice] = useState(item?.price_dantes ?? 50);
+  const [purchaseMode, setPurchaseMode] = useState<PurchaseMode>(item?.purchase_mode ?? 'dantes');
+  const [moneyPrice, setMoneyPrice] = useState(String((item?.price_cents ?? 1000) / 100));
+  const [dantesAmount, setDantesAmount] = useState(item?.dantes_amount ?? 100);
   const [stock, setStock] = useState(item?.stock ?? -1);
   const [isActive, setIsActive] = useState(item?.is_active ?? true);
   const [fileUrl, setFileUrl] = useState(item?.file_url || '');
@@ -3063,15 +3070,20 @@ function ShopItemForm({ item, onClose, onSaved }: { item: ShopItem | null; onClo
 
   const save = async () => {
     if (!name.trim()) return toast('Informe o nome.', 'error');
-    setSaving(true);
-    const payload: Record<string, unknown> = {
-      name, description, reward_type: rewardType, price_dantes: price,
+    const parsed = shopItemSchema.safeParse({
+      name, description, reward_type: rewardType,
+      purchase_mode: purchaseMode, price_dantes: allowsDantes(purchaseMode) ? price : 0,
+      price_cents: allowsMoney(purchaseMode) ? Math.round(Number(moneyPrice.replace(',', '.')) * 100) : 0,
+      dantes_amount: ['dantes', 'combo'].includes(rewardType) ? dantesAmount : 0,
       stock, is_active: isActive,
-      file_url: rewardType === 'file' ? fileUrl : null,
+      file_url: rewardType === 'file' ? fileUrl : '',
       card_id: rewardType === 'card' ? cardId || null : null,
-      credits_amount: rewardType === 'credits' ? creditsAmount : null,
-      credits_validity_days: rewardType === 'credits' ? creditsValidity : null,
-    };
+      credits_amount: ['credits', 'combo'].includes(rewardType) ? creditsAmount : 0,
+      credits_validity_days: ['credits', 'combo'].includes(rewardType) ? creditsValidity : 0,
+    });
+    if (!parsed.success) return toast(parsed.error.issues[0]?.message ?? 'Confira os valores.', 'error');
+    setSaving(true);
+    const payload = parsed.data;
     const { error } = item ? await supabase.from('shop_items').update(payload).eq('id', item.id) : await supabase.from('shop_items').insert(payload);
     setSaving(false);
     if (error) return toast('Erro ao salvar.', 'error');
@@ -3090,12 +3102,24 @@ function ShopItemForm({ item, onClose, onSaved }: { item: ShopItem | null; onClo
             <option value="file">Arquivo</option>
             <option value="card">Carta do Álbum</option>
             <option value="credits">Créditos Dante</option>
+            <option value="dantes">Pacote de Dantes</option>
+            <option value="combo">Pacote híbrido (Dantes + Créditos)</option>
           </select>
         </div>
-        <div className="flex gap-4">
-          <div><label className="label">Preço (Dantes)</label><input type="number" className="input w-32" value={price} onChange={(e) => setPrice(Number(e.target.value))} /></div>
-          <div><label className="label">Estoque (-1 = ilimitado)</label><input type="number" className="input w-32" value={stock} onChange={(e) => setStock(Number(e.target.value))} /></div>
+        <div>
+          <label className="label" htmlFor="shop-payment">Forma de pagamento</label>
+          <select id="shop-payment" className="input" value={purchaseMode} onChange={(e) => setPurchaseMode(e.target.value as PurchaseMode)}>
+            <option value="dantes">Apenas Dantes</option>
+            <option value="money">Apenas dinheiro (Pix ou cartão)</option>
+            <option value="both">Dantes ou dinheiro</option>
+          </select>
         </div>
+        <div className="grid grid-cols-2 gap-4">
+          {allowsDantes(purchaseMode) && <div><label className="label" htmlFor="shop-dantes-price">Preço (Dantes)</label><input id="shop-dantes-price" type="number" min="1" step="1" className="input w-full" value={price} onChange={(e) => setPrice(Number(e.target.value))} /></div>}
+          {allowsMoney(purchaseMode) && <div><label className="label" htmlFor="shop-money-price">Preço (R$)</label><input id="shop-money-price" type="text" inputMode="decimal" className="input w-full" value={moneyPrice} onChange={(e) => setMoneyPrice(e.target.value)} /></div>}
+          <div><label className="label" htmlFor="shop-stock">Estoque (-1 = ilimitado)</label><input id="shop-stock" type="number" min="-1" step="1" className="input w-full" value={stock} onChange={(e) => setStock(Number(e.target.value))} /></div>
+        </div>
+        {['dantes', 'combo'].includes(rewardType) && <div><label className="label" htmlFor="shop-dantes-amount">Quantidade de Dantes</label><input id="shop-dantes-amount" type="number" min="1" step="1" className="input" value={dantesAmount} onChange={(e) => setDantesAmount(Number(e.target.value))} /></div>}
         {rewardType === 'file' && (
           <div><label className="label">URL do Arquivo</label><input className="input" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://..." /></div>
         )}
@@ -3108,14 +3132,14 @@ function ShopItemForm({ item, onClose, onSaved }: { item: ShopItem | null; onClo
             </select>
           </div>
         )}
-        {rewardType === 'credits' && (
-          <div className="flex gap-4">
-            <div><label className="label">Qtd. Créditos</label><input type="number" className="input w-32" value={creditsAmount} onChange={(e) => setCreditsAmount(Number(e.target.value))} /></div>
-            <div><label className="label">Validade (dias)</label><input type="number" className="input w-32" value={creditsValidity} onChange={(e) => setCreditsValidity(Number(e.target.value))} /></div>
+        {['credits', 'combo'].includes(rewardType) && (
+          <div className="grid grid-cols-2 gap-4">
+            <div><label className="label" htmlFor="shop-credits-amount">Quantidade de créditos de IA</label><input id="shop-credits-amount" type="number" min="1" step="1" className="input w-full" value={creditsAmount} onChange={(e) => setCreditsAmount(Number(e.target.value))} /></div>
+            <div><label className="label">Validade (dias)</label><input type="number" min="0" className="input w-full" value={creditsValidity} onChange={(e) => setCreditsValidity(Number(e.target.value))} /></div>
           </div>
         )}
         <div className="flex items-center gap-2"><input type="checkbox" id="shop-active" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4" /><label htmlFor="shop-active" className="text-sm text-grape-200">Ativo</label></div>
-        <div className="flex justify-end gap-2"><button onClick={onClose} className="btn-ghost">Cancelar</button><button onClick={save} disabled={saving} className="btn-primary">{saving ? 'Salvando...' : 'Salvar'}</button></div>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={save} disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Button></div>
       </div>
     </Modal>
   );

@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
-import { ShoppingBag, Coins, Download, Gift, FileText, CreditCard, Sparkles, Check } from 'lucide-react';
+import { ShoppingBag, Coins, Download, Gift, FileText, CreditCard, Sparkles, Check, Loader2, Zap } from 'lucide-react';
+import { useServerFn } from '@tanstack/react-start';
+import { createShopItemCheckout } from '@/lib/infinitepay.functions';
+import { allowsDantes, allowsMoney, packageBenefits } from '@/lib/shop';
+import { formatBRL } from '@/lib/offers';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { supabase, SUPABASE_URL } from '@/lib/supabase';
@@ -13,13 +18,13 @@ import { getPendingDantes } from '@/lib/pendingRewards';
 export function LojaPage() {
   const { user, profile, refreshProfile } = useAuth();
   const { toast } = useToast();
+  const checkout = useServerFn(createShopItemCheckout);
   const [items, setItems] = useState<ShopItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [redeeming, setRedeeming] = useState<string | null>(null);
   const [result, setResult] = useState<{ type: RewardType; fileUrl?: string; message: string } | null>(null);
 
-  useEffect(() => {
-    supabase
+  const loadItems = () => supabase
       .from('shop_items')
       .select('*')
       .eq('is_active', true)
@@ -28,9 +33,21 @@ export function LojaPage() {
         setItems((data as ShopItem[]) ?? []);
         setLoading(false);
       });
-  }, []);
+  useEffect(() => { void loadItems(); }, []);
+
+  const handleBuy = async (item: ShopItem) => {
+    if (!user) { toast('Faça login para comprar.', 'info'); navigateTo({ name: 'login' }); return; }
+    setRedeeming(item.id);
+    try {
+      const response = await checkout({ data: { itemId: item.id } });
+      if (!response.url) { toast(response.error ?? 'Não foi possível iniciar o pagamento.', 'error'); await loadItems(); return; }
+      window.location.href = response.url;
+    } catch { toast('Não foi possível iniciar o pagamento. Tente novamente.', 'error'); }
+    finally { setRedeeming(null); }
+  };
 
   const handleRedeem = async (item: ShopItem) => {
+    if (!allowsDantes(item.purchase_mode)) return;
     if (!user) {
       toast('Faça login para resgatar itens da loja.', 'info');
       navigateTo({ name: 'login' });
@@ -66,6 +83,10 @@ export function LojaPage() {
         message = 'Carta adicionada à sua coleção! Acesse o Álbum para visualizá-la.';
       } else if (item.reward_type === 'credits') {
         message = `${item.credits_amount} Créditos adicionados à sua conta! Agora você pode conversar mais com o Dante.`;
+      } else if (item.reward_type === 'dantes') {
+        message = `${item.dantes_amount} Dantes adicionados à sua conta!`;
+      } else if (item.reward_type === 'combo') {
+        message = `${item.dantes_amount} Dantes e ${item.credits_amount} créditos de IA adicionados à sua conta!`;
       }
 
       setResult({
@@ -76,6 +97,7 @@ export function LojaPage() {
 
       toast('Item resgatado com sucesso!', 'success');
       await refreshProfile();
+      await loadItems();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao resgatar item.';
       toast(msg, 'error');
@@ -90,6 +112,8 @@ export function LojaPage() {
       case 'file': return <FileText size={18} className="text-sky-400" />;
       case 'card': return <CreditCard size={18} className="text-gold-400" />;
       case 'credits': return <Sparkles size={18} className="text-emerald-400" />;
+      case 'dantes': return <Coins size={18} className="text-primary" />;
+      case 'combo': return <Zap size={18} className="text-primary" />;
     }
   };
 
@@ -98,6 +122,8 @@ export function LojaPage() {
     file: 'Arquivo',
     card: 'Carta do Álbum',
     credits: 'Créditos Dante',
+    dantes: 'Pacote de Dantes',
+    combo: 'Dantes + Créditos de IA',
   };
 
   return (
@@ -111,7 +137,7 @@ export function LojaPage() {
           Loja de Recompensas
         </h1>
         <p className="mt-3 text-grape-200/60">
-          Troque seus Dantes por prêmios incríveis
+          Dantes, créditos de IA e recompensas
         </p>
       </div>
 
@@ -153,28 +179,24 @@ export function LojaPage() {
                 </div>
               ) : (
                 <>
-                  <div className="mb-3 flex items-center gap-2 text-sm text-grape-200/50">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     {item.stock > 0 && <span>Estoque: {item.stock}</span>}
-                    {item.stock > 0 && item.reward_type !== 'credits' && <span>·</span>}
-                    {item.reward_type === 'credits' && (
-                      <span>{item.credits_amount} Créditos {item.credits_validity_days > 0 ? `(${item.credits_validity_days} dias)` : ''}</span>
-                    )}
                   </div>
-                  <div className="mb-3 flex items-center gap-2">
-                    <Coins size={18} className="text-gold-400" />
-                    <span className="font-semibold text-gold-300">{item.price_dantes} Dantes</span>
+                  <ul className="mb-4 space-y-2 text-sm text-foreground">
+                    {packageBenefits(item).dantes > 0 && <li className="flex items-center gap-2"><Coins size={16} className="text-primary" />{item.dantes_amount} Dantes</li>}
+                    {packageBenefits(item).credits > 0 && <li className="flex items-center gap-2"><Zap size={16} className="text-primary" />{item.credits_amount} créditos de IA</li>}
+                  </ul>
+                  <div className="space-y-2">
+                    {allowsDantes(item.purchase_mode) && <Button
+                      variant={item.purchase_mode === 'both' ? 'outline' : 'default'}
+                      onClick={() => handleRedeem(item)}
+                      disabled={redeeming !== null || (!!user && (profile?.points ?? 0) < item.price_dantes)}
+                      className="h-auto min-h-10 w-full whitespace-normal"
+                    >{redeeming === item.id ? <Loader2 className="animate-spin" /> : <Coins />} Resgatar por {item.price_dantes} Dantes</Button>}
+                    {allowsMoney(item.purchase_mode) && <Button onClick={() => handleBuy(item)} disabled={redeeming !== null} className="h-auto min-h-10 w-full whitespace-normal">
+                      {redeeming === item.id ? <Loader2 className="animate-spin" /> : <CreditCard />} Comprar por {formatBRL(item.price_cents)}
+                    </Button>}
                   </div>
-                  <button
-                    onClick={() => handleRedeem(item)}
-                    disabled={redeeming === item.id || (user ? (profile?.points ?? 0) < item.price_dantes : getPendingDantes() < item.price_dantes)}
-                    className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {redeeming === item.id ? (
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    ) : (
-                      <>Resgatar</>
-                    )}
-                  </button>
                 </>
               )}
             </div>

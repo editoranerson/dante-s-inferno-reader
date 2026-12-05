@@ -46,3 +46,5 @@ use the editor.
 - The imported browser Supabase session supplies server-function bearer headers; warning acknowledgements are owner-scoped and decisions retain an admin-only audit trail.
 - Payments use authenticated TanStack functions and an unsigned-provider webhook verified through payment_check; a service-only, row-locked RPC atomically activates benefits, preserves early-renewal quotas and prevents duplicate delivery/referral awards.
 - Disable new legacy-provider checkouts while retaining its signed webhook for existing paid subscriptions; this avoids abandoning existing customers during migration.
+- Shop checkout uses authenticated functions and server-owned price/reward snapshots; reserved stock and the existing atomic payment core prevent overselling and duplicate combo delivery. Do not auto-release linked unpaid reservations without provider cancellation confirmation.
+- Shop payment modes and package validation live in a browser-safe shared module and are repeated by database validation; clients cannot choose prices or bypass money-only purchases.

@@ -38,12 +38,52 @@ export const checkInfinitepayPayment = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     // Verify ownership with RLS before privileged verification/fulfillment.
     const { data: order, error } = await context.supabase.from('payment_orders')
-      .select('id').eq('id', data.orderId).eq('user_id', context.userId).maybeSingle();
-    if (error || !order) return { status: 'error' as const, expiresAt: null, error: 'Pedido não encontrado.' };
+      .select('id,shop_item_id,shop_snapshot,dantes_amount,credits_amount,plan').eq('id', data.orderId).eq('user_id', context.userId).maybeSingle();
+    if (error || !order) return { status: 'error' as const, expiresAt: null, receipt: null, error: 'Pedido não encontrado.' };
     try {
       const { confirmPayment } = await import('./infinitepay.server');
-      return { ...await confirmPayment(data, context.userId), error: null };
-    } catch { return { status: 'error' as const, expiresAt: null, error: 'Não foi possível confirmar agora. Tente novamente.' }; }
+      const result = await confirmPayment(data, context.userId);
+      const snapshot = z.object({ name: z.string(), file_url: z.string().nullable(), reward_type: z.string() }).safeParse(order.shop_snapshot);
+      return { ...result, error: null, receipt: result.status === 'paid' ? {
+        name: snapshot.success ? snapshot.data.name : 'Compra do Dante',
+        dantes: order.dantes_amount, credits: order.credits_amount,
+        fileUrl: snapshot.success && snapshot.data.reward_type === 'file' ? snapshot.data.file_url : null,
+        isShop: !!order.shop_item_id, hasPlan: !!order.plan,
+      } : null };
+    } catch { return { status: 'error' as const, expiresAt: null, receipt: null, error: 'Não foi possível confirmar agora. Tente novamente.' }; }
+  });
+
+export const createShopItemCheckout = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ itemId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { data: profile, error: profileError } = await context.supabase.from('profiles')
+      .select('id').eq('id', context.userId).maybeSingle();
+    if (profileError || !profile) return { error: 'Complete seu perfil antes de comprar.', url: null };
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    let orderId: string | null = null;
+    try {
+      const { data: orderData, error } = await supabaseAdmin.rpc('create_shop_payment_order', {
+        p_user_id: context.userId, p_item_id: data.itemId,
+      });
+      const parsed = z.object({ id: z.string().uuid(), amount_cents: z.number().int().positive(), name: z.string() }).safeParse(orderData);
+      if (error || !parsed.success) return { error: 'Item indisponível ou sem estoque. Atualize a loja.', url: null };
+      const order = parsed.data;
+      orderId = order.id;
+      const { createPaymentLink } = await import('./infinitepay.server');
+      const email = typeof context.claims.email === 'string' ? context.claims.email : undefined;
+      const url = await createPaymentLink({ orderId: order.id, amountCents: order.amount_cents,
+        description: order.name.slice(0, 120), origin: new URL(getRequest().url).origin,
+        ...(email ? { email } : {}),
+      });
+      // A generated link may already accept payment: retain its reservation even if saving fails.
+      orderId = null;
+      await supabaseAdmin.from('payment_orders').update({ checkout_url: url }).eq('id', order.id);
+      return { url, error: null };
+    } catch {
+      if (orderId) await supabaseAdmin.rpc('cancel_unlinked_shop_order', { p_order_id: orderId });
+      return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null };
+    }
   });
 async function loadBuyerContext(userId: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');

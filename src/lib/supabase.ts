@@ -93,7 +93,7 @@ export interface QuizQuestion {
   created_at: string;
 }
 
-export type RewardType = 'giftcard' | 'file' | 'card' | 'credits';
+export type RewardType = import('./shop').ShopRewardType;
 
 export interface ShopItem {
   id: string;
@@ -101,6 +101,9 @@ export interface ShopItem {
   description: string;
   reward_type: RewardType;
   price_dantes: number;
+  purchase_mode: import('./shop').PurchaseMode;
+  price_cents: number;
+  dantes_amount: number;
   stock: number;
   file_url: string;
   card_id: string | null;

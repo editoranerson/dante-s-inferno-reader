@@ -1844,7 +1844,10 @@ export type Database = {
           original_amount_cents: number | null
           paid_at: string | null
           plan: string | null
+          shop_item_id: string | null
+          shop_snapshot: Json | null
           status: string
+          stock_reserved: boolean
           transaction_nsu: string | null
           updated_at: string
           user_id: string
@@ -1865,7 +1868,10 @@ export type Database = {
           original_amount_cents?: number | null
           paid_at?: string | null
           plan?: string | null
+          shop_item_id?: string | null
+          shop_snapshot?: Json | null
           status?: string
+          stock_reserved?: boolean
           transaction_nsu?: string | null
           updated_at?: string
           user_id: string
@@ -1885,7 +1891,10 @@ export type Database = {
           original_amount_cents?: number | null
           paid_at?: string | null
           plan?: string | null
+          shop_item_id?: string | null
+          shop_snapshot?: Json | null
           status?: string
+          stock_reserved?: boolean
           transaction_nsu?: string | null
           updated_at?: string
           user_id?: string
@@ -1903,6 +1912,13 @@ export type Database = {
             columns: ["offer_id"]
             isOneToOne: false
             referencedRelation: "payment_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_orders_shop_item_id_fkey"
+            columns: ["shop_item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
             referencedColumns: ["id"]
           },
           {
@@ -2122,12 +2138,15 @@ export type Database = {
           created_at: string | null
           credits_amount: number | null
           credits_validity_days: number | null
+          dantes_amount: number
           description: string
           file_url: string | null
           id: string
           is_active: boolean | null
           name: string
+          price_cents: number
           price_dantes: number
+          purchase_mode: string
           reward_type: string
           stock: number
         }
@@ -2137,12 +2156,15 @@ export type Database = {
           created_at?: string | null
           credits_amount?: number | null
           credits_validity_days?: number | null
+          dantes_amount?: number
           description?: string
           file_url?: string | null
           id?: string
           is_active?: boolean | null
           name: string
+          price_cents?: number
           price_dantes?: number
+          purchase_mode?: string
           reward_type: string
           stock?: number
         }
@@ -2151,12 +2173,15 @@ export type Database = {
           created_at?: string | null
           credits_amount?: number | null
           credits_validity_days?: number | null
+          dantes_amount?: number
           description?: string
           file_url?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
+          price_cents?: number
           price_dantes?: number
+          purchase_mode?: string
           reward_type?: string
           stock?: number
         }
@@ -2166,6 +2191,7 @@ export type Database = {
         Row: {
           id: string
           item_id: string
+          payment_order_id: string | null
           redeemed_at: string | null
           status: string
           updated_at: string | null
@@ -2175,6 +2201,7 @@ export type Database = {
         Insert: {
           id?: string
           item_id: string
+          payment_order_id?: string | null
           redeemed_at?: string | null
           status?: string
           updated_at?: string | null
@@ -2183,6 +2210,7 @@ export type Database = {
         Update: {
           id?: string
           item_id?: string
+          payment_order_id?: string | null
           redeemed_at?: string | null
           status?: string
           updated_at?: string | null
@@ -2194,6 +2222,13 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_redemptions_payment_order_id_fkey"
+            columns: ["payment_order_id"]
+            isOneToOne: true
+            referencedRelation: "payment_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -2622,6 +2657,7 @@ export type Database = {
         Returns: {
           id: string
           item_id: string
+          payment_order_id: string | null
           redeemed_at: string | null
           status: string
           updated_at: string | null
@@ -2758,12 +2794,20 @@ export type Database = {
       }
       become_ambassador: { Args: Record<PropertyKey, never>; Returns: Json }
       buy_wallpaper: { Args: { p_id: string }; Returns: Json }
+      cancel_unlinked_shop_order: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       check_affiliate_account: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
+      create_shop_payment_order: {
+        Args: { p_item_id: string; p_user_id: string }
+        Returns: Json
+      }
       dante_wallet_apply_yield: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -2799,6 +2843,15 @@ export type Database = {
         Returns: number
       }
       fulfill_infinitepay_order: {
+        Args: {
+          p_amount_cents: number
+          p_invoice_slug: string
+          p_order_id: string
+          p_transaction_nsu: string
+        }
+        Returns: Json
+      }
+      fulfill_infinitepay_order_core: {
         Args: {
           p_amount_cents: number
           p_invoice_slug: string
