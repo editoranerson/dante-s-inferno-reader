@@ -1,5 +1,11 @@
 # Roadmap
 
+## Checkout InfinitePay
+- [ ] Trocar a compra dos planos por checkout hospedado, sem renovação automática, válido por 30 dias.
+- [ ] Registrar pedidos e confirmar pagamentos com entrega atômica e sem duplicidade.
+- [ ] Atualizar retorno da compra e testar regras de pagamento.
+- [ ] Validar pagamento real: requer comprador autenticado e pagamento na InfinitePay.
+
 ## Cotas diárias e mensais do Dante
 - [x] Aplicar limites Free 10/50, Plus 12/60, Premium 15/75 e Premium+ 20/100 (dia/mês), com ADMIN ilimitado.
 - [x] Renovar o ciclo de assinantes na data do plano e o Free no dia 1º; impedir consumo após o teto mensal.
