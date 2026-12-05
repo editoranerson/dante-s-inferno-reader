@@ -53,7 +53,7 @@ export async function confirmPayment(reference: PaymentReference, ownerId?: stri
     p_order_id: order.id, p_transaction_nsu: reference.transactionNsu,
     p_invoice_slug: reference.slug, p_amount_cents: order.amount_cents,
   });
-  const receipt = z.object({ ok: z.literal(true), expires_at: z.string() }).safeParse(data);
+  const receipt = z.object({ ok: z.literal(true), expires_at: z.string().nullable() }).safeParse(data);
   if (fulfillError || !receipt.success) throw new Error('Pagamento recebido; a liberação será tentada novamente.');
   return { status: 'paid' as const, expiresAt: receipt.data.expires_at };
 }

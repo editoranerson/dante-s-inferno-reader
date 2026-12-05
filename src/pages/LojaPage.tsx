@@ -7,6 +7,7 @@ import type { ShopItem, RewardType } from '@/lib/supabase';
 import { Modal } from '@/components/Modal';
 import { GuestBanner } from '@/components/GuestBanner';
 import { navigateTo } from '@/lib/router';
+import { OffersSection } from '@/components/OffersSection';
 import { getPendingDantes } from '@/lib/pendingRewards';
 
 export function LojaPage() {
@@ -121,6 +122,8 @@ export function LojaPage() {
           Seu saldo: {user ? (profile?.points ?? 0) : getPendingDantes()} Dantes
         </span>
       </div>
+
+      {user && <OffersSection />}
 
       {loading ? (
         <div className="flex justify-center py-12">

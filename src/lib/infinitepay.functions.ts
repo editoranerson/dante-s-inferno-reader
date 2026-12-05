@@ -45,3 +45,77 @@ export const checkInfinitepayPayment = createServerFn({ method: 'POST' })
       return { ...await confirmPayment(data, context.userId), error: null };
     } catch { return { status: 'error' as const, expiresAt: null, error: 'Não foi possível confirmar agora. Tente novamente.' }; }
   });
+async function loadBuyerContext(userId: string) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const [profileRes, offersRes, ordersRes, refRes] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id,created_at,plan,plan_expires_at').eq('id', userId).maybeSingle(),
+    supabaseAdmin.from('payment_offers').select('*').eq('is_active', true).order('sort_order').order('price_cents'),
+    supabaseAdmin.from('payment_orders').select('offer_id').eq('user_id', userId).eq('status', 'paid').not('offer_id', 'is', null),
+    supabaseAdmin.from('affiliate_referrals').select('ambassador_id').eq('referred_id', userId).order('created_at').limit(1).maybeSingle(),
+  ]);
+  if (profileRes.error || !profileRes.data || offersRes.error || ordersRes.error) throw new Error('load');
+  const profile = profileRes.data;
+  const paidCountByOffer: Record<string, number> = {};
+  for (const o of ordersRes.data ?? []) if (o.offer_id) paidCountByOffer[o.offer_id] = (paidCountByOffer[o.offer_id] ?? 0) + 1;
+  let ambassadorId: string | null = null;
+  let discountPercent = 0;
+  if (refRes.data?.ambassador_id) {
+    const { data: rule } = await supabaseAdmin.from('affiliate_custom_rules')
+      .select('discount_percent').eq('ambassador_id', refRes.data.ambassador_id).maybeSingle();
+    ambassadorId = refRes.data.ambassador_id;
+    discountPercent = rule?.discount_percent ?? 0;
+  }
+  const hasActivePlan = profile.plan !== 'free' && !!profile.plan_expires_at && new Date(profile.plan_expires_at) > new Date();
+  const { isOfferEligible } = await import('./offers');
+  const buyer = { userId, createdAt: profile.created_at, hasActivePlan, paidCountByOffer };
+  const offers = (offersRes.data ?? []).filter((o) => isOfferEligible(o, buyer));
+  return { offers, ambassadorId, discountPercent };
+}
+
+export const listMyOffers = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    try {
+      const { applyDiscount } = await import('./offers');
+      const { offers, discountPercent } = await loadBuyerContext(context.userId);
+      return {
+        error: null,
+        offers: offers.map((o) => {
+          const d = applyDiscount(o.price_cents, discountPercent);
+          return { id: o.id, name: o.name, description: o.description, badge_text: o.badge_text,
+            plan: o.plan, dantes_amount: o.dantes_amount, credits_amount: o.credits_amount,
+            price_cents: o.price_cents, final_cents: d.finalCents, discount_pct: d.pct, expires_at: o.expires_at };
+        }),
+      };
+    } catch { return { error: 'Não foi possível carregar as ofertas.', offers: [] }; }
+  });
+
+export const createOfferCheckout = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ offerId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    try {
+      const { applyDiscount } = await import('./offers');
+      const { offers, ambassadorId, discountPercent } = await loadBuyerContext(context.userId);
+      const offer = offers.find((o) => o.id === data.offerId);
+      if (!offer) return { error: 'Esta oferta não está disponível para sua conta.', url: null };
+      const d = applyDiscount(offer.price_cents, discountPercent);
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { createPaymentLink } = await import('./infinitepay.server');
+      const { data: order, error } = await supabaseAdmin.from('payment_orders').insert({
+        user_id: context.userId, offer_id: offer.id, plan: offer.plan,
+        amount_cents: d.finalCents, original_amount_cents: offer.price_cents, discount_cents: d.discountCents,
+        dantes_amount: offer.dantes_amount, credits_amount: offer.credits_amount,
+        ambassador_id: ambassadorId,
+      }).select('id').single();
+      if (error || !order) return { error: 'Não foi possível registrar o pedido.', url: null };
+      const email = typeof context.claims.email === 'string' ? context.claims.email : undefined;
+      const url = await createPaymentLink({ orderId: order.id, amountCents: d.finalCents,
+        description: offer.name.slice(0, 120),
+        origin: new URL(getRequest().url).origin, ...(email ? { email } : {}),
+      });
+      const { error: saveError } = await supabaseAdmin.from('payment_orders').update({ checkout_url: url }).eq('id', order.id);
+      if (saveError) return { error: 'Não foi possível salvar o link. Tente novamente.', url: null };
+      return { url, error: null };
+    } catch { return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null }; }
+  });
