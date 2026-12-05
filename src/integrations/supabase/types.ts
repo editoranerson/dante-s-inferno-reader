@@ -2555,10 +2555,12 @@ export type Database = {
       admin_affiliate_set_custom_rule: {
         Args: {
           p_ambassador_id: string
+          p_commission_percent?: number
           p_credits_coins_per?: number
           p_credits_threshold?: number
           p_dantes_coins_per?: number
           p_dantes_threshold?: number
+          p_discount_percent?: number
           p_plan_coins_override?: Json
           p_signup_coins?: number
           p_visit_batch_coins?: number
@@ -2652,10 +2654,12 @@ export type Database = {
       admin_save_custom_rules: {
         Args: {
           p_ambassador_id: string
+          p_commission_percent?: number
           p_credits_coins_per?: number
           p_credits_threshold?: number
           p_dantes_coins_per?: number
           p_dantes_threshold?: number
+          p_discount_percent?: number
           p_plan_coins_override?: Json
           p_signup_coins?: number
           p_visit_batch_coins?: number
@@ -2716,6 +2720,7 @@ export type Database = {
       }
       affiliate_my_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       affiliate_paused: { Args: Record<PropertyKey, never>; Returns: boolean }
+      affiliate_purchase_terms: { Args: { p_user_id: string }; Returns: Json }
       affiliate_redeem: {
         Args: { p_item_id: string; p_pix_key?: string; p_pix_key_type?: string }
         Returns: Json
