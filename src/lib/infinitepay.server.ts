@@ -2,18 +2,31 @@ import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { isConfirmedPayment, safeCheckoutUrl, type PaymentReference } from './infinitepay';
 import { z } from 'zod';
 
-export async function infinitepayRequest(path: 'links' | 'payment_check', body: unknown) {
-  const key = process.env['INFINITEPAY_API_KEY'];
-  const handle = process.env['INFINITEPAY_HANDLE'];
-  if (!key || !handle) throw new Error('Pagamento não configurado.');
-  const response = await fetch(`https://api.checkout.infinitepay.io/${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Api-Key': key },
-    body: JSON.stringify({ handle, ...(body as Record<string, unknown>) }),
-    signal: AbortSignal.timeout(15000),
-    redirect: 'manual',
+async function postInfinitepay(path: string, payload: string, key?: string) {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (key) headers['X-Api-Key'] = key;
+  return fetch(`https://api.checkout.infinitepay.io/${path}`, {
+    method: 'POST', headers, body: payload,
+    signal: AbortSignal.timeout(15000), redirect: 'manual',
   });
-  if (!response.ok) throw new Error('A InfinitePay não respondeu. Tente novamente.');
+}
+
+export async function infinitepayRequest(path: 'links' | 'payment_check', body: unknown) {
+  const key = process.env['INFINITEPAY_API_KEY']?.trim();
+  const handle = process.env['INFINITEPAY_HANDLE']?.trim().replace(/^\$/, '');
+  if (!handle) throw new Error('Pagamento não configurado.');
+  const payload = JSON.stringify({ handle, ...(body as Record<string, unknown>) });
+  let response = await postInfinitepay(path, payload, key);
+  // Public checkout works with the handle alone; retry without a rejected key.
+  if (key && (response.status === 401 || response.status === 403)) {
+    console.warn(`[infinitepay] ${path} rejected API key (${response.status}); retrying with handle only`);
+    response = await postInfinitepay(path, payload);
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error(`[infinitepay] ${path} failed ${response.status}: ${detail.slice(0, 300)}`);
+    throw new Error('A InfinitePay não respondeu. Tente novamente.');
+  }
   return response.json() as Promise<unknown>;
 }
 
@@ -28,7 +41,7 @@ export async function createPaymentLink(input: {
     options: { single_payment: true, valid_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString() },
     ...(input.email ? { customer: { email: input.email } } : {}),
   });
-  const parsed = z.object({ url: z.string() }).safeParse(result);
+  const parsed = z.object({ url: z.string() }).or(z.object({ link: z.string() }).transform((v) => ({ url: v.link }))).safeParse(result);
   const url = parsed.success ? safeCheckoutUrl(parsed.data.url) : null;
   if (!url) throw new Error('Não foi possível gerar um link seguro de pagamento.');
   return url;

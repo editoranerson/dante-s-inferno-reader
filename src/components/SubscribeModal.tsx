@@ -44,8 +44,8 @@ export function SubscribeModal({ open, plan, onClose }: SubscribeModalProps) {
 
       // Checkout hospedado: nenhum dado de cartão passa pelo aplicativo.
       window.location.href = data.url;
-    } catch {
-      setError('Erro de conexão. Verifique sua internet e tente novamente.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Não foi possível iniciar o pagamento. Tente novamente.');
     } finally {
       setSubmitting(false);
     }
