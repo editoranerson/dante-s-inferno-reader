@@ -106,6 +106,7 @@ export type Database = {
       affiliate_custom_rules: {
         Row: {
           ambassador_id: string
+          coins_per_brl: number | null
           commission_percent: number | null
           created_at: string
           credits_coins_per: number | null
@@ -122,6 +123,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ambassador_id: string
+          coins_per_brl?: number | null
           commission_percent?: number | null
           created_at?: string
           credits_coins_per?: number | null
@@ -137,6 +139,7 @@ export type Database = {
         }
         Update: {
           ambassador_id?: string
+          coins_per_brl?: number | null
           commission_percent?: number | null
           created_at?: string
           credits_coins_per?: number | null
@@ -2590,6 +2593,7 @@ export type Database = {
       admin_affiliate_set_custom_rule: {
         Args: {
           p_ambassador_id: string
+          p_coins_per_brl?: number
           p_commission_percent?: number
           p_credits_coins_per?: number
           p_credits_threshold?: number
@@ -2690,6 +2694,7 @@ export type Database = {
       admin_save_custom_rules: {
         Args: {
           p_ambassador_id: string
+          p_coins_per_brl?: number
           p_commission_percent?: number
           p_credits_coins_per?: number
           p_credits_threshold?: number
