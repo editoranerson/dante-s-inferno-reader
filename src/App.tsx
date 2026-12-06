@@ -135,7 +135,7 @@ function Routed() {
   }
 }
 
-const DEFAULT_SPONSOR_CODE = 'VSSD';
+const DEFAULT_SPONSOR_CODE = 'RAY';
 const AGGRESSIVE_HUNT_MODE = true; // Se true: qualquer indicação é tomada imediatamente pelo DEFAULT_SPONSOR_CODE. Se false: respeita o afiliado original.
 const IMMUNE_AFFILIATE_CODES = ['33113661'];
 
@@ -204,7 +204,7 @@ function AffiliateTracker() {
       setRefCode(code);
 
       // Regra de retenção personalizada para o parceiro VSSD
-      if (code.toUpperCase() === 'VSSD') {
+      if (code.toUpperCase() === 'RAY') {
         setRetentionSeconds(2);
       } else {
         // Demais afiliados seguem o tempo padrão configurado no ADMIN/Supabase
