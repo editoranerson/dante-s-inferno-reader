@@ -29,7 +29,7 @@ export const createInfinitepayCheckout = createServerFn({ method: 'POST' })
       const { error: saveError } = await supabaseAdmin.from('payment_orders').update({ checkout_url: url }).eq('id', order.id);
       if (saveError) return { error: 'Não foi possível salvar o link. Tente novamente.', url: null };
       return { url, error: null };
-    } catch { return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null }; }
+    } catch (err) { console.error('[infinitepay] checkout failed', err); return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null }; }
   });
 
 export const checkInfinitepayPayment = createServerFn({ method: 'POST' })
@@ -80,7 +80,8 @@ export const createShopItemCheckout = createServerFn({ method: 'POST' })
       orderId = null;
       await supabaseAdmin.from('payment_orders').update({ checkout_url: url }).eq('id', order.id);
       return { url, error: null };
-    } catch {
+    } catch (err) {
+      console.error('[infinitepay] shop checkout failed', err);
       if (orderId) await supabaseAdmin.rpc('cancel_unlinked_shop_order', { p_order_id: orderId });
       return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null };
     }
@@ -157,5 +158,5 @@ export const createOfferCheckout = createServerFn({ method: 'POST' })
       const { error: saveError } = await supabaseAdmin.from('payment_orders').update({ checkout_url: url }).eq('id', order.id);
       if (saveError) return { error: 'Não foi possível salvar o link. Tente novamente.', url: null };
       return { url, error: null };
-    } catch { return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null }; }
+    } catch (err) { console.error('[infinitepay] checkout failed', err); return { error: 'Não foi possível iniciar o pagamento. Tente novamente.', url: null }; }
   });
