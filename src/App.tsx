@@ -260,6 +260,13 @@ function SnowEffect() {
     </div>
   );
 }
+
+function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <div className="flex min-h-screen flex-col">
+          <SnowEffect />
           <AffiliateTracker />
           <Navbar />
           <main className="flex-1">
@@ -275,3 +282,4 @@ function SnowEffect() {
 }
 
 export default App;
+          
