@@ -3000,7 +3000,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      claim_daily_checkin: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_daily_checkin: { Args: { p_user_id: string }; Returns: Json }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
       create_shop_payment_order: {

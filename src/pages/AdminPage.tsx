@@ -47,8 +47,6 @@ import {
   type Song,
   type Card,
   type CardCode,
-  type Task,
-  type TaskSubmission,
   type Profile,
   type SiteContent,
   type DanteKnowledge,
@@ -78,6 +76,7 @@ import { PacksAdmin } from '@/components/admin/PacksAdmin';
 import { DanteCoffeeAdmin } from '@/components/admin/DanteCoffeeAdmin';
 import { DanteReportsAdmin } from '@/components/admin/DanteReportsAdmin';
 import { OffersAdmin } from '@/components/admin/OffersAdmin';
+import { CheckinAdmin } from '@/components/admin/CheckinAdmin';
 import { CoffeeReceiptCard } from '@/components/CoffeeReceiptCard';
 import { parseCoffeeReceipt } from '@/lib/danteCoffee';
 import { allowsDantes, allowsMoney, shopItemSchema, type PurchaseMode } from '@/lib/shop';
@@ -92,7 +91,6 @@ type AdminTab =
   | 'packs'
   | 'codigos'
   | 'tarefas'
-  | 'respostas'
   | 'usuarios'
   | 'conversas'
   | 'conhecimento'
@@ -120,7 +118,6 @@ const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'packs', label: 'Packs', icon: Gift },
   { id: 'codigos', label: 'Códigos', icon: Ticket },
   { id: 'tarefas', label: 'Tarefas', icon: ClipboardList },
-  { id: 'respostas', label: 'Respostas', icon: FileText },
   { id: 'usuarios', label: 'Usuários', icon: Users },
   { id: 'conversas', label: 'Conversas', icon: MessageSquare },
   { id: 'conhecimento', label: 'Conhecimento', icon: Brain },
@@ -178,8 +175,7 @@ export function AdminPage() {
       {tab === 'cartas' && <CardsAdmin />}
       {tab === 'packs' && <PacksAdmin />}
       {tab === 'codigos' && <CodesAdmin />}
-      {tab === 'tarefas' && <TasksAdmin />}
-      {tab === 'respostas' && <SubmissionsAdmin />}
+      {tab === 'tarefas' && <CheckinAdmin />}
       {tab === 'usuarios' && <UsersAdmin />}
       {tab === 'conversas' && <ConversationsAdmin />}
       {tab === 'conhecimento' && <KnowledgeAdmin />}
@@ -870,202 +866,6 @@ function CodesAdmin() {
               </div>
             );
           })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Tasks ---------- */
-function TasksAdmin() {
-  const { toast } = useToast();
-  const [items, setItems] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
-
-  const load = () => {
-    supabase
-      .from('tasks')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .then(({ data }) => {
-        setItems((data as Task[]) ?? []);
-        setLoading(false);
-      });
-  };
-  useEffect(load, []);
-
-  const remove = async (id: string) => {
-    const { error } = await supabase.from('tasks').delete().eq('id', id);
-    if (error) return toast('Erro ao excluir.', 'error');
-    toast('Tarefa excluída.', 'success');
-    load();
-  };
-
-  return (
-    <div>
-      <SectionHeader title="Tarefas" onAdd={() => setCreating(true)} />
-      {loading ? (
-        <Empty text="Carregando..." />
-      ) : items.length === 0 ? (
-        <Empty text="Nenhuma tarefa cadastrada." />
-      ) : (
-        <div className="space-y-2">
-          {items.map((t) => (
-            <div key={t.id} className="card flex items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-grape-50">{t.title}</p>
-                <p className="truncate text-xs text-grape-200/50">
-                  {t.points} Dantes · {t.question.slice(0, 60)}
-                </p>
-              </div>
-              <button onClick={() => remove(t.id)} className="rounded-lg p-2 text-rose-300 hover:bg-rose-500/10">
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {creating && (
-        <TaskForm
-          onClose={() => setCreating(false)}
-          onSaved={() => {
-            setCreating(false);
-            load();
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function TaskForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const { toast } = useToast();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [points, setPoints] = useState(0);
-  const [question, setQuestion] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const save = async () => {
-    if (!title.trim() || !question.trim()) return toast('Preencha título e pergunta.', 'error');
-    setSaving(true);
-    const { error } = await supabase.from('tasks').insert({
-      title,
-      description,
-      points,
-      question,
-    });
-    setSaving(false);
-    if (error) return toast('Erro ao salvar.', 'error');
-    toast('Tarefa criada!', 'success');
-    onSaved();
-  };
-
-  return (
-    <Modal open onClose={onClose} title="Nova Tarefa" maxWidth="max-w-lg">
-      <div className="space-y-4">
-        <div>
-          <label className="label">Título</label>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </div>
-        <div>
-          <label className="label">Descrição</label>
-          <textarea className="input min-h-[80px] resize-y" value={description} onChange={(e) => setDescription(e.target.value)} />
-        </div>
-        <div>
-          <label className="label">Valor em Dantes</label>
-          <input type="number" className="input" value={points} onChange={(e) => setPoints(Number(e.target.value))} />
-        </div>
-        <div>
-          <label className="label">Pergunta Obrigatória</label>
-          <textarea className="input min-h-[80px] resize-y" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="O que o usuário deve responder?" />
-        </div>
-        <button onClick={save} disabled={saving} className="btn-primary w-full">
-          {saving ? 'Salvando...' : 'Criar Tarefa'}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-/* ---------- Submissions (pending answers) ---------- */
-function SubmissionsAdmin() {
-  const { toast } = useToast();
-  const [items, setItems] = useState<(TaskSubmission & { task?: Task; user?: Profile })[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = async () => {
-    const { data } = await supabase
-      .from('task_submissions')
-      .select('*, task:tasks(*), user:profiles!task_submissions_user_id_fkey(*)')
-      .eq('status', 'pendente')
-      .order('created_at', { ascending: false });
-    setItems((data as (TaskSubmission & { task?: Task; user?: Profile })[]) ?? []);
-    setLoading(false);
-  };
-  useEffect(() => {
-    load();
-  }, []);
-
-  const approve = async (id: string) => {
-    const { data } = await supabase.rpc('approve_task', { p_submission_id: id });
-    const res = data as { ok: boolean; error?: string };
-    if (!res?.ok) return toast(res?.error || 'Erro.', 'error');
-    toast('Resposta aprovada e Dantes creditados!', 'success');
-    load();
-  };
-
-  const reject = async (id: string) => {
-    const { data } = await supabase.rpc('reject_task', { p_submission_id: id, p_feedback: 'Reprovado pelo administrador.' });
-    const res = data as { ok: boolean; error?: string };
-    if (!res?.ok) return toast(res?.error || 'Erro.', 'error');
-    toast('Resposta reprovada.', 'info');
-    load();
-  };
-
-  return (
-    <div>
-      <h2 className="mb-4 font-display text-xl font-semibold text-grape-50">Respostas Pendentes</h2>
-      {loading ? (
-        <Empty text="Carregando..." />
-      ) : items.length === 0 ? (
-        <Empty text="Nenhuma resposta pendente." />
-      ) : (
-        <div className="space-y-3">
-          {items.map((s) => (
-            <div key={s.id} className="card p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-grape-50">
-                    {s.task?.title || 'Tarefa'}
-                  </h3>
-                  <p className="text-xs text-grape-200/50">
-                    {s.user?.full_name || 'Usuário'} · {s.task?.points ?? 0} Dantes
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => approve(s.id)} className="btn-primary py-2">
-                    <Check size={16} /> Aprovar
-                  </button>
-                  <button onClick={() => reject(s.id)} className="btn-danger py-2">
-                    <X size={16} /> Reprovar
-                  </button>
-                </div>
-              </div>
-              {s.task?.question && (
-                <p className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-grape-200/70">
-                  <span className="font-semibold text-rose-300">Pergunta: </span>
-                  {s.task.question}
-                </p>
-              )}
-              <p className="mt-2 rounded-xl border border-white/10 bg-ink-700/50 p-3 text-sm text-grape-100/80">
-                <span className="font-semibold text-grape-200">Resposta: </span>
-                {s.answer}
-              </p>
-            </div>
-          ))}
         </div>
       )}
     </div>
