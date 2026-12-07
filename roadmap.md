@@ -1,5 +1,13 @@
 # Roadmap
 
+## Check-in diário de 7 dias
+- [x] Criar configurações gerais e por usuário, progresso diário e baú com entrega atômica.
+- [ ] Usar 2 Dantes nos dias 1 a 6 como padrão inicial, com todos os valores editáveis no ADMIN.
+- [ ] Substituir a página de tarefas manuais pelo calendário e pela abertura do baú.
+- [ ] Substituir Tarefas no ADMIN pelo gerenciador de check-in e remover a aba Respostas.
+- [ ] Testar cotas diárias, sequência, regras do baú e interface em celular e computador.
+- [ ] Validar resgate com conta real no Supabase externo.
+
 ## Loja com pagamento e pacotes híbridos
 - [ ] Permitir dinheiro, Dantes ou escolha entre ambos; cadastrar pacotes de Dantes, créditos e combos no ADMIN.
 - [ ] Integrar pedidos da loja à InfinitePay com reserva de estoque e entrega única dos dois saldos.

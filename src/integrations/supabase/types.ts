@@ -1180,6 +1180,195 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_checkin_chest_items: {
+        Row: {
+          config_id: string
+          created_at: string
+          id: string
+          max_amount: number
+          min_amount: number
+          plan: string | null
+          reference_id: string | null
+          reward_type: string
+          updated_at: string
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          config_id: string
+          created_at?: string
+          id?: string
+          max_amount?: number
+          min_amount?: number
+          plan?: string | null
+          reference_id?: string | null
+          reward_type: string
+          updated_at?: string
+          weight?: number
+        }
+        Update: {
+          config_id?: string
+          created_at?: string
+          id?: string
+          max_amount?: number
+          min_amount?: number
+          plan?: string | null
+          reference_id?: string | null
+          reward_type?: string
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkin_chest_items_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "daily_checkin_configs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_checkin_claims: {
+        Row: {
+          claim_date: string
+          created_at: string
+          day_number: number
+          id: string
+          rewards: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_date: string
+          created_at?: string
+          day_number: number
+          id?: string
+          rewards?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          claim_date?: string
+          created_at?: string
+          day_number?: number
+          id?: string
+          rewards?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkin_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_checkin_configs: {
+        Row: {
+          chest_item_count: number
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chest_item_count?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          chest_item_count?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkin_configs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_checkin_days: {
+        Row: {
+          config_id: string
+          created_at: string
+          credits_amount: number
+          dantes_amount: number
+          day_number: number
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          config_id: string
+          created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          day_number: number
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          config_id?: string
+          created_at?: string
+          credits_amount?: number
+          dantes_amount?: number
+          day_number?: number
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkin_days_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "daily_checkin_configs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_checkin_state: {
+        Row: {
+          created_at: string
+          last_claim_date: string | null
+          last_day: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_claim_date?: string | null
+          last_day?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_claim_date?: string | null
+          last_day?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkin_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dante_breaks: {
         Row: {
           created_at: string
@@ -2615,6 +2804,10 @@ export type Database = {
         Args: { p_ambassador_id: string; p_referred_id: string }
         Returns: Json
       }
+      admin_clone_daily_checkin_config: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
       admin_create_retention: {
         Args: {
           p_ambassador_id: string
@@ -2807,6 +3000,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      claim_daily_checkin: { Args: Record<PropertyKey, never>; Returns: Json }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
       create_shop_payment_order: {
