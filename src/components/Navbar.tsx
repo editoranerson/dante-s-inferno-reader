@@ -33,8 +33,14 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/70 backdrop-blur-xl">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/70 backdrop-blur-xl relative">
+  {/* Pisca-Pisca Natalino */}
+  <div className="christmas-lights" aria-hidden="true">
+    {Array.from({ length: 28 }).map((_, i) => (
+      <span key={i} />
+    ))}
+  </div>
+  <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <button onClick={() => go({ name: 'home' })} className="flex items-center gap-2">
           <img src={logoHeaderDark} alt="Universo Dante" className="logo-dark h-9 w-auto sm:h-10" />
           <img src={logoHeaderLight} alt="Universo Dante" className="logo-light h-9 w-auto sm:h-10" />
