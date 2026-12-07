@@ -229,6 +229,37 @@ function App() {
     <AuthProvider>
       <ToastProvider>
         <div className="flex min-h-screen flex-col">
+function SnowEffect() {
+  const flakes = [
+    { left: '5%', dur: '9s', delay: '0s', size: '10px' },
+    { left: '15%', dur: '12s', delay: '3s', size: '14px' },
+    { left: '25%', dur: '8s', delay: '1s', size: '8px' },
+    { left: '40%', dur: '14s', delay: '4s', size: '12px' },
+    { left: '55%', dur: '10s', delay: '2s', size: '16px' },
+    { left: '70%', dur: '11s', delay: '5s', size: '9px' },
+    { left: '85%', dur: '13s', delay: '1.5s', size: '13px' },
+    { left: '95%', dur: '9s', delay: '3.5s', size: '11px' },
+  ];
+
+  return (
+    <div className="snow-container" aria-hidden="true">
+      {flakes.map((f, i) => (
+        <span
+          key={i}
+          className="snowflake"
+          style={{
+            left: f.left,
+            animationDuration: f.dur,
+            animationDelay: f.delay,
+            fontSize: f.size,
+          }}
+        >
+          ❄
+        </span>
+      ))}
+    </div>
+  );
+}
           <AffiliateTracker />
           <Navbar />
           <main className="flex-1">
