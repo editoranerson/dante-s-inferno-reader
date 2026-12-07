@@ -643,6 +643,15 @@ export function DanteChat() {
             alt="Dante"
             className="relative z-10 h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-full object-cover"
           />
+          <span className="dante-wreath" aria-hidden="true">
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-berry" />
+            <span className="dante-wreath-bow" />
+          </span>
         </button>
       )}
 
