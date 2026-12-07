@@ -224,11 +224,6 @@ function AffiliateTracker() {
   return <ReferralTracker refCode={refCode} retentionSeconds={retentionSeconds} />;
 }
 
-function App() {
-  return (
-    <AuthProvider>
-      <ToastProvider>
-        <div className="flex min-h-screen flex-col">
 function SnowEffect() {
   const flakes = [
     { left: '5%', dur: '9s', delay: '0s', size: '10px' },
