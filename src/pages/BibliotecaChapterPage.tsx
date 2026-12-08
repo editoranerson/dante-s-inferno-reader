@@ -4,6 +4,7 @@ import { supabase, type ArchivedChapter, type LibraryCategory } from '@/lib/supa
 import { navigateTo } from '@/lib/router';
 import { PageMeta, excerpt } from '@/lib/seo';
 import { StoryInsert } from '@/components/showcase/StoryInsert';
+import { CHAPTER_AD_PLACEMENTS } from '@/lib/showcase';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -111,7 +112,11 @@ export function BibliotecaChapterPage({ cat, slug }: { cat: string; slug: string
                 const tags = (m[1] ?? '').split(',').map((t) => t.trim()).filter(Boolean);
                 return (
                   <div key={i} className="my-6">
-                    <StoryInsert tags={tags} sessionKey={`lib-${chapter.id}-${i}`} />
+                    <StoryInsert
+                      tags={tags}
+                      sessionKey={`lib-${chapter.id}-${i}`}
+                      placements={CHAPTER_AD_PLACEMENTS}
+                    />
                   </div>
                 );
               }

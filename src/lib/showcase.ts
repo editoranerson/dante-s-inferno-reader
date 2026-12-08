@@ -237,6 +237,18 @@ export function drawBanner(
   return pickWeighted(filterAllowed(banners, plan, ctx), lastId);
 }
 
+/**
+ * Posicionamentos aceitos nos blocos de anúncio da Biblioteca (capítulos):
+ * os banners de Chat Dante / Chatstory e os in-feed.
+ */
+export const CHAPTER_AD_PLACEMENTS: AdPlacement[] = ['html', 'infeed'];
+
+/** Mantém apenas os banners dos posicionamentos informados. */
+export function filterByPlacements(banners: AdBanner[], placements: AdPlacement[]): AdBanner[] {
+  const set = new Set(placements);
+  return banners.filter((b) => set.has(b.placement));
+}
+
 /** Filtra banners pelas tags (nome_interno) associadas a um ponto da história. */
 export function filterByTags(banners: AdBanner[], tags: string[] | null | undefined): AdBanner[] {
   if (!tags || tags.length === 0) return banners;
