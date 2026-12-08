@@ -517,6 +517,63 @@ export type Database = {
           },
         ]
       }
+      album_seasons: {
+        Row: {
+          banner_url: string | null
+          created_at: string
+          description: string | null
+          ends_at: string
+          id: string
+          is_active: boolean
+          name: string
+          reward_badge: string | null
+          reward_credits: number
+          reward_dantes: number
+          reward_pack_id: string | null
+          sort_order: number
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          banner_url?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at: string
+          id?: string
+          is_active?: boolean
+          name: string
+          reward_badge?: string | null
+          reward_credits?: number
+          reward_dantes?: number
+          reward_pack_id?: string | null
+          sort_order?: number
+          starts_at?: string
+        }
+        Update: {
+          banner_url?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          reward_badge?: string | null
+          reward_credits?: number
+          reward_dantes?: number
+          reward_pack_id?: string | null
+          sort_order?: number
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "album_seasons_reward_pack_id_fkey"
+            columns: ["reward_pack_id"]
+            isOneToOne: false
+            referencedRelation: "card_packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ambassador_pix: {
         Row: {
           holder_name: string
@@ -797,6 +854,7 @@ export type Database = {
           number: number
           photo_url: string
           points: number
+          season_id: string | null
           sort_order: number
           type: string
         }
@@ -812,6 +870,7 @@ export type Database = {
           number?: number
           photo_url?: string
           points?: number
+          season_id?: string | null
           sort_order?: number
           type?: string
         }
@@ -826,10 +885,19 @@ export type Database = {
           number?: number
           photo_url?: string
           points?: number
+          season_id?: string | null
           sort_order?: number
           type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "album_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       characters: {
         Row: {
@@ -2299,6 +2367,55 @@ export type Database = {
           },
         ]
       }
+      season_reward_claims: {
+        Row: {
+          claimed_at: string
+          id: string
+          reward_credits: number
+          reward_dantes: number
+          reward_pack_cards: Json | null
+          reward_pack_id: string | null
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          id?: string
+          reward_credits?: number
+          reward_dantes?: number
+          reward_pack_cards?: Json | null
+          reward_pack_id?: string | null
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          id?: string
+          reward_credits?: number
+          reward_dantes?: number
+          reward_pack_cards?: Json | null
+          reward_pack_id?: string | null
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_reward_claims_reward_pack_id_fkey"
+            columns: ["reward_pack_id"]
+            isOneToOne: false
+            referencedRelation: "card_packs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_reward_claims_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "album_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       secrets: {
         Row: {
           body: string
@@ -2721,7 +2838,9 @@ export type Database = {
         Args: { p_period: string }
         Returns: Record<string, unknown>
       }
-      _draw_pack_card: { Args: { p_type: string }; Returns: string }
+      _draw_pack_card:
+        | { Args: { p_type: string }; Returns: string }
+        | { Args: { p_season_id?: string; p_type: string }; Returns: string }
       _wallet_credit: {
         Args: {
           p_amb?: string
@@ -3001,6 +3120,7 @@ export type Database = {
         Returns: Json
       }
       claim_daily_checkin: { Args: { p_user_id: string }; Returns: Json }
+      claim_season_reward: { Args: { p_season_id: string }; Returns: Json }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
       create_shop_payment_order: {
