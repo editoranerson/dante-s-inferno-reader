@@ -48,3 +48,4 @@ use the editor.
 - Disable new legacy-provider checkouts while retaining its signed webhook for existing paid subscriptions; this avoids abandoning existing customers during migration.
 - Shop checkout uses authenticated functions and server-owned price/reward snapshots; reserved stock and the existing atomic payment core prevent overselling and duplicate combo delivery. Do not auto-release linked unpaid reservations without provider cancellation confirmation.
 - Shop payment modes and package validation live in a browser-safe shared module and are repeated by database validation; clients cannot choose prices or bypass money-only purchases.
+- Album seasons: cards with season_id belong to a season; the main collection is season_id null. A season tab shows while its campaign is live or when the user owns one of its cards, so expired seasons stay visible only to people who collected them; packs and prize delivery stay in the database RPCs.

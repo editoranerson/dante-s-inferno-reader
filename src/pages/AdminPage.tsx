@@ -76,6 +76,7 @@ import { PacksAdmin } from '@/components/admin/PacksAdmin';
 import { DanteCoffeeAdmin } from '@/components/admin/DanteCoffeeAdmin';
 import { DanteReportsAdmin } from '@/components/admin/DanteReportsAdmin';
 import { OffersAdmin } from '@/components/admin/OffersAdmin';
+import { SeasonsAdmin } from '@/components/admin/SeasonsAdmin';
 import { CheckinAdmin } from '@/components/admin/CheckinAdmin';
 import { CoffeeReceiptCard } from '@/components/CoffeeReceiptCard';
 import { parseCoffeeReceipt } from '@/lib/danteCoffee';
@@ -108,7 +109,7 @@ type AdminTab =
   | 'cafes'
   | 'denuncias'
   | 'estatisticas'
-  | 'ofertas';
+  | 'ofertas' | 'sessoes';
 
 const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'personagens', label: 'Personagens', icon: BookOpen },
@@ -129,6 +130,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'minijogos', label: 'Minijogos', icon: Gamepad2 },
   { id: 'loja', label: 'Loja', icon: ShoppingBag },
   { id: 'ofertas', label: 'Ofertas (R$)', icon: Ticket },
+  { id: 'sessoes', label: 'Sessões do Álbum', icon: Gift },
   { id: 'resgates', label: 'Resgates', icon: Gift },
   { id: 'intervalos', label: 'Intervalos do Dante', icon: Moon },
   { id: 'power', label: 'Power do Dante', icon: Power },
@@ -187,6 +189,7 @@ export function AdminPage() {
       {tab === 'minijogos' && <MinijogosAdmin />}
       {tab === 'loja' && <ShopAdmin />}
       {tab === 'ofertas' && <OffersAdmin />}
+      {tab === 'sessoes' && <SeasonsAdmin />}
       {tab === 'resgates' && <RedemptionsAdmin />}
       {tab === 'intervalos' && <BreaksAdmin />}
       {tab === 'power' && <PowerAdmin />}
@@ -681,7 +684,14 @@ function CardForm({ card, onClose, onSaved }: { card: Card | null; onClose: () =
   const [photo, setPhoto] = useState(card?.photo_url || '');
   const [stars, setStars] = useState(card?.difficulty_stars ?? 1);
   const [maxSupply, setMaxSupply] = useState<string>(card?.max_supply ? String(card.max_supply) : '');
+  const [seasonId, setSeasonId] = useState<string>(card?.season_id ?? '');
+  const [seasons, setSeasons] = useState<{ id: string; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    supabase.from('album_seasons').select('id,name').order('starts_at', { ascending: false })
+      .then(({ data }) => setSeasons((data as { id: string; name: string }[]) ?? []));
+  }, []);
 
   const save = async () => {
     if (!name.trim()) return toast('Informe o nome.', 'error');
@@ -696,6 +706,7 @@ function CardForm({ card, onClose, onSaved }: { card: Card | null; onClose: () =
       photo_url: photo,
       difficulty_stars: stars,
       max_supply: maxSupply.trim() && Number(maxSupply) > 0 ? Number(maxSupply) : null,
+      season_id: seasonId || null,
     };
     const { error } = card
       ? await supabase.from('cards').update(payload).eq('id', card.id)
@@ -753,6 +764,14 @@ function CardForm({ card, onClose, onSaved }: { card: Card | null; onClose: () =
             <input type="number" min={0} className="input" value={maxSupply} onChange={(e) => setMaxSupply(e.target.value)} placeholder="Vazio = ilimitado" />
             <p className="mt-1 text-xs text-grape-200/50">Ao atingir, sai dos packs (só código/Admin libera)</p>
           </div>
+        </div>
+        <div>
+          <label className="label">Sessão do álbum</label>
+          <select className="input" value={seasonId} onChange={(e) => setSeasonId(e.target.value)}>
+            <option value="">Coleção principal</option>
+            {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          <p className="mt-1 text-xs text-grape-200/50">Cartas de sessão têm numeração própria dentro da sessão</p>
         </div>
         <div>
           <label className="label">Dica (carta bloqueada)</label>

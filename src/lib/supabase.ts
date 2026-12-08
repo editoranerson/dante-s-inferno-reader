@@ -193,6 +193,22 @@ export interface Card {
   created_at: string;
   difficulty_stars?: number;
   max_supply?: number | null;
+  season_id?: string | null;
+}
+
+export interface AlbumSeason {
+  id: string;
+  name: string;
+  description: string | null;
+  banner_url: string | null;
+  starts_at: string;
+  ends_at: string;
+  is_active: boolean;
+  reward_dantes: number;
+  reward_credits: number;
+  reward_pack_id: string | null;
+  sort_order: number;
+  created_at: string;
 }
 
 export interface CardPack {

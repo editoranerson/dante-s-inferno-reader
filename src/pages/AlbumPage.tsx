@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Sparkles, Ticket, Coins, Crown, Package } from 'lucide-react';
+import { Sparkles, Ticket, Coins, Crown, Package, Gift, BookOpen } from 'lucide-react';
 import {
   supabase,
   CARD_TYPE_BORDER,
   CARD_TYPE_LABELS,
+  type AlbumSeason,
   type Card,
   type CardPack,
   type UserCard,
@@ -29,15 +30,25 @@ export function AlbumPage() {
   const [code, setCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
   const [detail, setDetail] = useState<Card | null>(null);
+  const [seasons, setSeasons] = useState<AlbumSeason[]>([]);
+  const [claimed, setClaimed] = useState<Set<string>>(new Set());
+  const [section, setSection] = useState<string>('main');
+  const [claiming, setClaiming] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data: cardData }, { data: ownedData }, { data: packData }] = await Promise.all([
+    const [{ data: cardData }, { data: ownedData }, { data: packData }, { data: seasonData }, { data: claimData }] = await Promise.all([
       supabase.from('cards').select('*').order('number', { ascending: true }),
       user
         ? supabase.from('user_cards').select('card_id,quantity').eq('user_id', user.id)
         : Promise.resolve({ data: null as UserCard[] | null, error: null }),
       supabase.from('card_packs').select('*').eq('is_active', true).eq('is_for_sale', true).order('price_dantes'),
+      supabase.from('album_seasons').select('*').order('sort_order').order('starts_at'),
+      user
+        ? supabase.from('season_reward_claims').select('season_id').eq('user_id', user.id)
+        : Promise.resolve({ data: null as { season_id: string }[] | null, error: null }),
     ]);
+    setSeasons((seasonData as AlbumSeason[]) ?? []);
+    setClaimed(new Set(((claimData as { season_id: string }[]) ?? []).map((c) => c.season_id)));
     setPacks((packData as CardPack[]) ?? []);
     setCards((cardData as Card[]) ?? []);
     setOwned(new Map(((ownedData as UserCard[]) ?? []).map((u) => [u.card_id, u.quantity ?? 1])));
@@ -48,11 +59,20 @@ export function AlbumPage() {
     load();
   }, [load]);
 
-  const total = cards.length;
-  const unlocked = cards.filter((c) => owned.has(c.id)).length;
+  const now = Date.now();
+  const visibleSeasons = seasons.filter((s) => {
+    const live = s.is_active && new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() >= now;
+    return live || cards.some((c) => c.season_id === s.id && owned.has(c.id));
+  });
+  const currentSeason = visibleSeasons.find((s) => s.id === section) ?? null;
+  const sectionCards = cards.filter((c) => (currentSeason ? c.season_id === currentSeason.id : !c.season_id));
+  const total = sectionCards.length;
+  const unlocked = sectionCards.filter((c) => owned.has(c.id)).length;
+  const seasonComplete = !!currentSeason && total > 0 && unlocked === total;
+  const seasonEnded = !!currentSeason && new Date(currentSeason.ends_at).getTime() < now;
   const pct = total ? Math.round((unlocked / total) * 100) : 0;
   const cols = useGridColumns({ base: 2, sm: 3, md: 4, lg: 5 });
-  const feed = interleaveFeedAds(cards, cols, FEED_AD_INTERVAL[resolveUserPlan(profile)]);
+  const feed = interleaveFeedAds(sectionCards, cols, FEED_AD_INTERVAL[resolveUserPlan(profile)]);
   const displayPoints = user ? (profile?.points ?? 0) : getPendingDantes();
 
   const showReveal = async (name: string, ids: string[], cover?: string | null) => {
@@ -68,6 +88,21 @@ export function AlbumPage() {
     setReveal({ name, cover, cards: list });
     await load();
     await refreshProfile();
+  };
+
+  const claimSeason = async (season: AlbumSeason) => {
+    setClaiming(true);
+    const { data, error } = await supabase.rpc('claim_season_reward', { p_season_id: season.id });
+    setClaiming(false);
+    const res = data as { ok: boolean; error?: string; reward_dantes?: number; reward_credits?: number; pack_name?: string | null; pack_cover_url?: string | null; pack_cards?: string[] } | null;
+    if (error || !res?.ok) return toast(res?.error || error?.message || 'Erro ao resgatar prêmio.', 'error');
+    const parts: string[] = [];
+    if (res.reward_dantes) parts.push(`${res.reward_dantes} Dantes`);
+    if (res.reward_credits) parts.push(`${res.reward_credits} créditos de IA`);
+    if (res.pack_name) parts.push(`Pack ${res.pack_name}`);
+    toast(parts.length ? `Prêmio resgatado: ${parts.join(' + ')}!` : 'Sessão completa!', 'success');
+    if (res.pack_cards?.length) await showReveal(res.pack_name ?? 'Pack', res.pack_cards, res.pack_cover_url);
+    else { await load(); await refreshProfile(); }
   };
 
   const buyPack = async (pack: CardPack) => {
@@ -131,11 +166,46 @@ export function AlbumPage() {
         </h1>
       </div>
 
+      {visibleSeasons.length > 0 && (
+        <div className="mb-6 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Sessões do álbum">
+          <button role="tab" aria-selected={!currentSeason} onClick={() => setSection('main')} className={!currentSeason ? 'btn-primary' : 'btn-ghost'}>
+            <BookOpen size={16} /> Coleção principal
+          </button>
+          {visibleSeasons.map((s) => (
+            <button key={s.id} role="tab" aria-selected={currentSeason?.id === s.id} onClick={() => setSection(s.id)} className={currentSeason?.id === s.id ? 'btn-primary' : 'btn-ghost'}>
+              <Gift size={16} /> {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {currentSeason && (
+        <div className="card mb-6 overflow-hidden">
+          {currentSeason.banner_url && <img src={currentSeason.banner_url} alt={currentSeason.name} className="max-h-56 w-full object-cover" />}
+          <div className="space-y-2 p-5">
+            <h2 className="font-display text-2xl font-semibold text-grape-50">{currentSeason.name}</h2>
+            {currentSeason.description && <p className="text-sm text-grape-200/70">{currentSeason.description}</p>}
+            <p className="text-xs text-grape-200/60">
+              {seasonEnded
+                ? 'Campanha encerrada.'
+                : `Até ${new Date(currentSeason.ends_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}, todo pack sai com 1 carta extra desta sessão.`}
+            </p>
+            {user && (claimed.has(currentSeason.id) ? (
+              <p className="text-sm font-semibold text-gold-400">Prêmio resgatado ✓</p>
+            ) : seasonComplete ? (
+              <button onClick={() => claimSeason(currentSeason)} disabled={claiming} className="btn-primary">
+                <Gift size={16} /> {claiming ? 'Resgatando...' : 'Resgatar prêmio'}
+              </button>
+            ) : null)}
+          </div>
+        </div>
+      )}
+
       {/* Progress + points + redeem */}
       <div className="card mb-8 space-y-5 p-6">
         <div>
           <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-semibold text-grape-50">Progresso da coleção</span>
+            <span className="font-semibold text-grape-50">{currentSeason ? 'Progresso da sessão' : 'Progresso da coleção'}</span>
             <span className="text-grape-200/70">
               {unlocked}/{total} cartas · {pct}%
             </span>
@@ -210,7 +280,7 @@ export function AlbumPage() {
         <div className="flex justify-center py-20">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-grape-400 border-t-transparent" />
         </div>
-      ) : cards.length === 0 ? (
+      ) : sectionCards.length === 0 ? (
         <div className="card p-10 text-center text-grape-200/60">
           Nenhuma carta cadastrada ainda.
         </div>
