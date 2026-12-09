@@ -1,5 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.112.2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.2";
 
 export default async function handler(req: Request) {
   if (req.method === "OPTIONS") {
