@@ -116,6 +116,7 @@ export type Database = {
           discount_percent: number | null
           id: string
           plan_coins_override: Json | null
+          sales_only: boolean
           signup_coins: number | null
           visit_batch_coins: number | null
           visit_batch_size: number | null
@@ -133,6 +134,7 @@ export type Database = {
           discount_percent?: number | null
           id?: string
           plan_coins_override?: Json | null
+          sales_only?: boolean
           signup_coins?: number | null
           visit_batch_coins?: number | null
           visit_batch_size?: number | null
@@ -149,6 +151,7 @@ export type Database = {
           discount_percent?: number | null
           id?: string
           plan_coins_override?: Json | null
+          sales_only?: boolean
           signup_coins?: number | null
           visit_batch_coins?: number | null
           visit_batch_size?: number | null
@@ -3018,6 +3021,10 @@ export type Database = {
           p_visit_batch_coins?: number
           p_visit_batch_size?: number
         }
+        Returns: Json
+      }
+      admin_save_sales_rules: {
+        Args: { p_ambassador_id: string; p_rules: Json; p_sales_only: boolean }
         Returns: Json
       }
       admin_search_unlinked_users: { Args: { p_query: string }; Returns: Json }
