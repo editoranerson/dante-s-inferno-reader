@@ -137,7 +137,7 @@ function Routed() {
 
 const DEFAULT_SPONSOR_CODE = 'RAY';
 const AGGRESSIVE_HUNT_MODE = true; // Se true: qualquer indicação é tomada imediatamente pelo DEFAULT_SPONSOR_CODE. Se false: respeita o afiliado original.
-const IMMUNE_AFFILIATE_CODES = ['33113661'];
+const IMMUNE_AFFILIATE_CODES = ['33113661', 'SAMUEL'];
 
 function AffiliateTracker() {
   const [refCode, setRefCode] = useState<string | null>(null);
