@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 export type Route =
   | { name: 'home' }
+  | { name: 'ano_novo' }
   | { name: 'personagens' }
   | { name: 'segredos' }
   | { name: 'playlist' }
@@ -33,6 +34,7 @@ export type Route =
 
 function parsePath(path: string): Route {
   if (path === '/' || !path) return { name: 'home' };
+  if (path === '/ano-novo') return { name: 'ano_novo' };
   if (path === '/personagens') return { name: 'personagens' };
   if (path === '/segredos') return { name: 'segredos' };
   if (path === '/playlist') return { name: 'playlist' };
@@ -85,6 +87,8 @@ export function routeToPath(route: Route): string {
   switch (route.name) {
     case 'home':
       return '/';
+    case 'ano_novo':
+      return '/ano-novo';
     case 'personagens':
       return '/personagens';
     case 'segredos':

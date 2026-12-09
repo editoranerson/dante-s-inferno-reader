@@ -3,6 +3,7 @@ import logoHeroLight from '@/assets/logo-hero-light.webp';
 import { BookOpen, Layers, Gift, MessageCircle, ArrowRight, Sparkles } from 'lucide-react';
 import { navigateTo } from '@/lib/router';
 import { HomeShowcase } from '@/components/showcase/HomeShowcase';
+import { NewYearCard } from '@/components/NewYearCountdown';
 
 const BOOK_LINK = 'https://falou.me/qrddante';
 const WHATSAPP_LINK =
@@ -36,6 +37,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <NewYearCard />
       <HomeShowcase />
 
       {/* Topics */}

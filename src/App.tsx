@@ -8,6 +8,7 @@ import { DanteChat } from '@/components/DanteChat';
 import { CookieBanner } from '@/components/CookieBanner';
 import { RequireAuth, RequireAdmin } from '@/components/ProtectedRoute';
 import { HomePage } from '@/pages/HomePage';
+import { AnoNovoPage } from '@/pages/AnoNovoPage';
 import { PersonagensPage } from '@/pages/PersonagensPage';
 import { SegredosPage } from '@/pages/SegredosPage';
 import { PlaylistPage } from '@/pages/PlaylistPage';
@@ -62,6 +63,8 @@ function Routed() {
   switch (route.name) {
     case 'home':
       return <HomePage />;
+    case 'ano_novo':
+      return <AnoNovoPage />;
     case 'personagens':
       return <PersonagensPage />;
     case 'segredos':

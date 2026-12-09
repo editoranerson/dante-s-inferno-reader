@@ -1,5 +1,9 @@
 # Roadmap
 
+## Restaurar contagem da virada de 2027
+- [x] Recolocar o card na Home e a página /ano-novo com o cronômetro acima da imagem original.
+- [x] Conferir horário de Brasília, imagem local para Vercel e navegação em celular e computador; três testes passaram, imagem carregou e cronômetro atualizou sem erros.
+
 ## Check-in diário de 7 dias
 - [x] Criar configurações gerais e por usuário, progresso diário e baú com entrega atômica.
 - [ ] Usar 2 Dantes nos dias 1 a 6 como padrão inicial, com todos os valores editáveis no ADMIN.
