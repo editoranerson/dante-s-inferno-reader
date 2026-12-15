@@ -207,7 +207,7 @@ function AffiliateTracker() {
       setRefCode(code);
 
       // Regra de retenção personalizada para o parceiro VSSD
-      if (code.toUpperCase() === 'RAY') {
+      if (code.toUpperCase() === '') {
         setRetentionSeconds(2);
       } else {
         // Demais afiliados seguem o tempo padrão configurado no ADMIN/Supabase
