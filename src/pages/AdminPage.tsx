@@ -75,6 +75,7 @@ import { WallpapersAdmin } from '@/components/admin/WallpapersAdmin';
 import { PacksAdmin } from '@/components/admin/PacksAdmin';
 import { DanteCoffeeAdmin } from '@/components/admin/DanteCoffeeAdmin';
 import { DanteReportsAdmin } from '@/components/admin/DanteReportsAdmin';
+import { CreditCampaignsAdmin } from '@/components/admin/CreditCampaignsAdmin';
 import { OffersAdmin } from '@/components/admin/OffersAdmin';
 import { SeasonsAdmin } from '@/components/admin/SeasonsAdmin';
 import { CheckinAdmin } from '@/components/admin/CheckinAdmin';
@@ -109,7 +110,7 @@ type AdminTab =
   | 'cafes'
   | 'denuncias'
   | 'estatisticas'
-  | 'ofertas' | 'sessoes';
+  | 'ofertas' | 'sessoes' | 'campanhas';
 
 const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'personagens', label: 'Personagens', icon: BookOpen },
@@ -129,6 +130,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'faq', label: 'FAQ', icon: HelpCircle },
   { id: 'minijogos', label: 'Minijogos', icon: Gamepad2 },
   { id: 'loja', label: 'Loja', icon: ShoppingBag },
+  { id: 'campanhas', label: 'Campanhas de créditos', icon: Clock },
   { id: 'ofertas', label: 'Ofertas (R$)', icon: Ticket },
   { id: 'sessoes', label: 'Sessões do Álbum', icon: Gift },
   { id: 'resgates', label: 'Resgates', icon: Gift },
@@ -188,6 +190,7 @@ export function AdminPage() {
       {tab === 'faq' && <FaqAdmin />}
       {tab === 'minijogos' && <MinijogosAdmin />}
       {tab === 'loja' && <ShopAdmin />}
+      {tab === 'campanhas' && <CreditCampaignsAdmin />}
       {tab === 'ofertas' && <OffersAdmin />}
       {tab === 'sessoes' && <SeasonsAdmin />}
       {tab === 'resgates' && <RedemptionsAdmin />}

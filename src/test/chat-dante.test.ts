@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source.replace(/^import .*createClient.*;\s*
 
 const TARGET_ID = "8bcb56ad-d54e-49d2-a129-01582c74c387";
 
-async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; plan?: "free" | "dante_plus" | "dante_premium" | "dante_premium_plus"; planExpiresAt?: string | null; monthlyUsed?: number; monthlyCycleStart?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; powerEnabled?: boolean; powerMessage?: string; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
+async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok", options: { campaign?: boolean; aiFailure?: boolean; message?: string; donation?: boolean; acked?: boolean; credits?: number; protectedAdmin?: boolean; caffeine?: number; ratings?: number[]; decisions?: boolean[]; accepted?: boolean; lastMessageDate?: string; plan?: "free" | "dante_plus" | "dante_premium" | "dante_premium_plus"; planExpiresAt?: string | null; monthlyUsed?: number; monthlyCycleStart?: string; reply?: string; event?: string; targetId?: string; authorizationError?: boolean; missingTarget?: boolean; saveError?: boolean; powerEnabled?: boolean; powerMessage?: string; history?: Array<{ role: string; content: string; created_at: string }>; diagnosis?: { pct: number; title: string; summary: string }; flag?: { reason: string; severity: string; block_minutes: number } } = {}) {
   const profile = {
     id: "test-user", full_name: "Anerson", role, credits: options.credits ?? 10, messages_today: 0,
     last_message_date: options.lastMessageDate ?? new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
@@ -29,6 +29,8 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
   const updates: Record<string, unknown>[] = [];
   const reads: Array<{ table: string; fields: string; limit: number; userId: string }> = [];
   const rpc = vi.fn((name: string) => {
+    if (name === "reserve_campaign_credit") return Promise.resolve({ data: options.campaign ? "reserved-credit" : null, error: null });
+    if (name === "settle_campaign_credit") return Promise.resolve({ data: null, error: null });
     if (name === "is_admin") return Promise.resolve({ data: options.protectedAdmin ?? role === "admin", error: options.authorizationError ? { message: "denied" } : null });
     // Supabase's builder is thenable, not a Promise with .catch().
     return { then(resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) {
@@ -57,13 +59,13 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
           return resolve({ data: table === "profiles" ? profile
           : table === "dante_coffee_donations" ? donationRows
           : table === "chat_messages" && fields.includes("role") ? (options.history ?? []).slice(0, limit)
-          : table === "chat_messages" && options.acked ? [{ id: "ack" }] : [], error: null });
+          : table === "chat_messages" && options.acked ? [{ id: "ack" }] : [], error: table === "chat_messages" && options.saveError ? { message: "save failed" } : null });
         },
       };
       return builder;
     },
   };
-  const aiFetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(options.event === "analyze_affection" ? options.diagnosis ?? { pct: 80, title: "Parceiro de Ironias", summary: "Tem assunto e sabe brincar. Dá gosto conversar." } : { reply: options.reply ?? "Resposta de teste", energy_spent: 2, sarcasm_score: 30, flag: options.flag ?? null, coffee_accepted: options.accepted ?? true, coffee_decisions: options.decisions?.map((accepted, item_index) => ({ item_index, accepted })) }) }] } }] }), { status: 200 }));
+  const aiFetch = vi.fn(async (_url: string, _init: RequestInit) => options.aiFailure ? new Response("unavailable", { status: 503 }) : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(options.event === "analyze_affection" ? options.diagnosis ?? { pct: 80, title: "Parceiro de Ironias", summary: "Tem assunto e sabe brincar. Dá gosto conversar." } : { reply: options.reply ?? "Resposta de teste", energy_spent: 2, sarcasm_score: 30, flag: options.flag ?? null, coffee_accepted: options.accepted ?? true, coffee_decisions: options.decisions?.map((accepted, item_index) => ({ item_index, accepted })) }) }] } }] }), { status: 200 }));
   let handler: ((request: Request) => Promise<Response>) | undefined;
   const createClientMock = vi.fn((_url: string, _key: string, config: { global?: { headers?: { Authorization?: string } } }) => ({
     ...client,
@@ -84,6 +86,34 @@ async function send(role: string, referralResult: "ok" | "error" | "throw" = "ok
 }
 
 describe("Dante chat regression", () => {
+  it("uses campaign credits first without reducing daily or monthly quota", async () => {
+    const r = await send("user", "ok", { campaign: true, credits: 10, monthlyUsed: 49 });
+    expect(r.body).toMatchObject({ reply: "Resposta de teste", credits: 10, messages_month: 49, credit_source: "campaign" });
+    expect(r.updates).toHaveLength(0);
+    expect(r.rpc).toHaveBeenCalledWith("settle_campaign_credit", { p_reservation_id: "reserved-credit", p_success: true });
+  });
+  it("allows campaign credits even after ordinary quota is exhausted", async () => {
+    const r = await send("user", "ok", { campaign: true, credits: 0, monthlyUsed: 50 });
+    expect(r.body.reply).toBe("Resposta de teste");
+    expect(r.aiFetch).toHaveBeenCalledOnce();
+    expect(r.body.credits).toBe(0);
+  });
+  it("refunds campaign reservation when every AI model fails", async () => {
+    const r = await send("user", "ok", { campaign: true, aiFailure: true });
+    expect(r.response.status).toBe(502);
+    expect(r.rpc).toHaveBeenCalledWith("settle_campaign_credit", { p_reservation_id: "reserved-credit", p_success: false });
+  });
+  it("refunds campaign reservation when the conversation cannot be saved", async () => {
+    const r = await send("user", "ok", { campaign: true, saveError: true });
+    expect(r.response.status).toBe(500);
+    expect(r.rpc).toHaveBeenCalledWith("settle_campaign_credit", { p_reservation_id: "reserved-credit", p_success: false });
+  });
+  it("does not reserve campaign credits for ADMIN or donations", async () => {
+    const admin = await send("admin", "ok", { campaign: true });
+    const donation = await send("user", "ok", { campaign: true, donation: true, message: "" });
+    expect(admin.rpc).not.toHaveBeenCalledWith("reserve_campaign_credit", expect.anything());
+    expect(donation.rpc).not.toHaveBeenCalledWith("reserve_campaign_credit", expect.anything());
+  });
   it("blocks the 51st Free message at the 50-message monthly cap before AI or writes", async () => {
     const result = await send("user", "ok", { monthlyUsed: 50 });
     expect(result.body).toMatchObject({ error: "monthly_limit", limit_type: "monthly", messages_month: 50, monthly_limit: 50 });

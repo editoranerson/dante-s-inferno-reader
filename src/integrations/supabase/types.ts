@@ -3319,6 +3319,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_campaign_credits: { Args: { p_user_id: string }; Returns: Json }
       get_user_session_limit: { Args: { p_user_id: string }; Returns: number }
       get_vault_secret: { Args: { secret_name: string }; Returns: string }
       import_lovable_conversation: {
@@ -3334,7 +3335,6 @@ export type Database = {
         Args: { p_referral_code: string; p_referred_id: string }
         Returns: Json
       }
-      my_campaign_credits: { Args: Record<PropertyKey, never>; Returns: Json }
       my_pending_report_sessions: {
         Args: Record<PropertyKey, never>
         Returns: {

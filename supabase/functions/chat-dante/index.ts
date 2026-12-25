@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Method not allowed" }, 405);
   }
 
+  let campaignReservation: string | null = null;
+  let campaignDelivered = false;
+  let campaignClient: ReturnType<typeof createClient> | null = null;
   try {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) {
@@ -258,9 +261,16 @@ Deno.serve(async (req: Request) => {
 
     const activeApiKey = isAdmin && adminApiKey ? adminApiKey : apiKey;
 
-    // 2. COTAS DIÁRIA E MENSAL (a doação de café nunca consome mensagens)
+    // Reserve campaign credits atomically before checking ordinary quotas.
+    // Donations and ADMIN never consume either balance.
     let monthlyRenewalAt: string | null = null;
     if (!isAdmin && !isDonation) {
+      campaignClient = admin;
+      const reservation = await admin.rpc("reserve_campaign_credit", { p_user_id: userId });
+      if (reservation.error) return json({ error: "Não foi possível verificar os créditos temporários. Tente novamente." }, 503);
+      campaignReservation = reservation.data ?? null;
+    }
+    if (!isAdmin && !isDonation && !campaignReservation) {
       const todayStr = new Date(Date.now() - 3 * 60 * 60 * 1000)
         .toISOString()
         .slice(0, 10);
@@ -576,6 +586,7 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
       },
     ]);
     if (messageSaveError) return json({ error: "Não foi possível salvar a conversa." }, 500);
+    campaignDelivered = true;
 
     // Atualiza a última atividade da sessão
     if (body.session_id) {
@@ -587,7 +598,7 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
 
     // Atualização de créditos de mensagens
     let updatedCredits = profile.credits ?? 0;
-    if (!isAdmin && !isDonation) {
+    if (!isAdmin && !isDonation && !campaignReservation) {
       updatedCredits = Math.max(0, updatedCredits - 1);
       await admin
         .from("profiles")
@@ -659,7 +670,8 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
       donation: isDonation,
       coffee_receipt: isDonation ? receipt : undefined,
       credits: updatedCredits,
-      messages_month: isAdmin ? null : (profile.messages_month ?? 0) + (isDonation ? 0 : 1),
+      messages_month: isAdmin ? null : (profile.messages_month ?? 0) + (isDonation || campaignReservation ? 0 : 1),
+      credit_source: campaignReservation ? "campaign" : "daily",
       cycle_renews_at: monthlyRenewalAt,
       sarcasm_score: sarcasmScore,
       blocked: Boolean(profileUpdates.dante_blocked_until),
@@ -669,6 +681,13 @@ Retorne APENAS o JSON puro, sem blocos de código markdown (\`\`\`json).${timeCo
   } catch (err) {
     console.error("[chat-dante] Erro não tratado:", err);
     return json({ error: "Erro interno do servidor. Tente novamente." }, 500);
+  } finally {
+    if (campaignReservation && campaignClient) {
+      try {
+        const { error } = await campaignClient.rpc("settle_campaign_credit", { p_reservation_id: campaignReservation, p_success: campaignDelivered });
+        if (error) console.error("[chat-dante] Falha ao finalizar reserva de campanha:", error);
+      } catch (err) { console.error("[chat-dante] Falha ao finalizar reserva de campanha:", err); }
+    }
   }
 });
       

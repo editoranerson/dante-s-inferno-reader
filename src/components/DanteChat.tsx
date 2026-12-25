@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getMyCampaignCredits } from "@/lib/creditCampaigns.functions";
+import { activeCampaignBalance } from "@/lib/creditCampaigns";
 import { useState, useRef, useEffect, useCallback } from "react";
 import danteAvatar from "@/assets/dante-avatar.webp";
 import {
@@ -128,6 +132,9 @@ export function DanteChat() {
   const [sarcasmScore, setSarcasmScore] = useState<number | null>(null);
   const [danteBlock, setDanteBlock] = useState<DanteBlock | null>(null);
   const [blockNow, setBlockNow] = useState(Date.now());
+  const fetchCampaignCredits = useServerFn(getMyCampaignCredits);
+  const campaignCredits = useQuery({ queryKey: ["campaign-credits", user?.id], queryFn: () => fetchCampaignCredits(), enabled: !!user, refetchInterval: open ? 30000 : false });
+  const bonus = activeCampaignBalance(campaignCredits.data ?? [], blockNow);
   const [chatInserts, setChatInserts] = useState<Record<string, AdBanner>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<DanteReportTarget | null>(null);
@@ -364,16 +371,16 @@ export function DanteChat() {
   }, [open, profile, isAdmin]);
 
   useEffect(() => {
-    if (!danteBlock) return;
+    if (!open) return;
     const tick = () => {
       const now = Date.now();
       setBlockNow(now);
-      if (new Date(danteBlock.until).getTime() <= now) setDanteBlock(null);
+      if (danteBlock && new Date(danteBlock.until).getTime() <= now) setDanteBlock(null);
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [danteBlock]);
+  }, [open, danteBlock]);
 
   useEffect(() => {
     if (!open || isAdmin) return;
@@ -419,7 +426,7 @@ export function DanteChat() {
 
   const powerOff = !isAdmin && !powerState.enabled;
   const quota = getMessageQuotaState(profile, isAdmin);
-  const quotaExhaustion = !profile || isAdmin
+  const quotaExhaustion = !profile || isAdmin || bonus.total > 0
     ? null
     : quota.exhaustion === "monthly"
       ? "monthly"
@@ -597,6 +604,7 @@ export function DanteChat() {
 
       if (typeof data.credits === "number") {
         setCredits(data.credits);
+        await campaignCredits.refetch();
         await refreshProfile();
       }
     } catch (error) {
@@ -1028,6 +1036,8 @@ export function DanteChat() {
                   </span>
                 </div>
               )}
+              {bonus.total > 0 && <div role="status" className="mb-3 rounded-xl border border-gold-400/20 bg-gold-400/10 p-3 text-sm text-grape-100">🎁 {bonus.total} créditos temporários · usados primeiro<br /><span className="text-xs text-grape-200/70">Próximo vencimento: {new Date(bonus.nextExpiry!).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} (Brasília)</span></div>}
+              {campaignCredits.isError && <p role="alert" className="mb-2 text-xs text-grape-200/70">Não foi possível consultar seu bônus. Tente reabrir o chat.</p>}
               {quotaExhaustion && (
                 <div className="mb-3 rounded-xl border border-gold-400/25 bg-gold-400/5 p-3" role="status">
                   <p className="text-sm font-semibold text-grape-50">
