@@ -1,5 +1,10 @@
 # Roadmap
 
+## Abertura de pacotes de cartas
+- [x] Exibir a abertura fora do contêiner animado do álbum, centralizada na tela visível.
+- [x] Travar a rolagem do fundo e restaurar a posição e os estilos anteriores ao fechar.
+- [x] Validar em computador e celular com álbum longo e dados simulados: abrir, rasgar, revelar, guardar e fechar sem compra real.
+
 ## Campanhas de créditos temporários
 - [ ] Criar campanhas e saldos individuais com entrega única e consumo protegido.
 - [ ] Adicionar gerenciamento no ADMIN e saldo com validade no chat.

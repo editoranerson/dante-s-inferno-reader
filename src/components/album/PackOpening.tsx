@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, Crown, Package, Sparkles, X } from 'lucide-react';
 import { CARD_TYPE_BORDER, CARD_TYPE_LABELS, type Card } from '@/lib/supabase';
 
@@ -17,6 +18,32 @@ export function PackOpening({ name, cover, cards, onClose }: { name: string; cov
   const [flying, setFlying] = useState(false);
   const [albumPulse, setAlbumPulse] = useState(false);
   const lineRef = useRef<HTMLDivElement>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const body = document.body;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const keys = ['position', 'top', 'left', 'right', 'width', 'overflow', 'paddingRight'] as const;
+    const previous = keys.map((key) => body.style[key]);
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight) + scrollbarWidth}px`;
+    }
+    setPortalTarget(body);
+
+    return () => {
+      keys.forEach((key, i) => { body.style[key] = previous[i] ?? ''; });
+      window.scrollTo(scrollX, scrollY);
+    };
+  }, []);
 
   useEffect(() => {
     if (stage !== 'rise') return;
@@ -54,8 +81,10 @@ export function PackOpening({ name, cover, cards, onClose }: { name: string; cov
     return (i - mid);
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-ink-950/95 backdrop-blur-md">
+  if (!portalTarget) return null;
+
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-ink-950/95 backdrop-blur-md">
       <button onClick={onClose} aria-label="Fechar" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-grape-100 hover:bg-white/20"><X size={20} /></button>
 
       {/* Album icon target */}
@@ -176,6 +205,7 @@ export function PackOpening({ name, cover, cards, onClose }: { name: string; cov
       )}
 
       <style>{`@keyframes pack-rise { from { transform: translateY(220px) scale(.6); opacity: 0 } 60% { opacity: 1 } to { transform: translateY(0) scale(1); opacity: 1 } }`}</style>
-    </div>
+    </div>,
+    portalTarget,
   );
 }
