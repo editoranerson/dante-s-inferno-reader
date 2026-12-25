@@ -1,5 +1,11 @@
 # Roadmap
 
+## Campanhas de créditos temporários
+- [ ] Criar campanhas e saldos individuais com entrega única e consumo protegido.
+- [ ] Adicionar gerenciamento no ADMIN e saldo com validade no chat.
+- [ ] Testar prioridade, prazo, público e proteção contra duplicidade; publicar o chat atualizado.
+- [ ] Validar com conta real: depende de sessão autenticada no Supabase externo.
+
 ## Restaurar contagem da virada de 2027
 - [x] Recolocar o card na Home e a página /ano-novo com o cronômetro acima da imagem original.
 - [x] Conferir horário de Brasília, imagem local para Vercel e navegação em celular e computador; três testes passaram, imagem carregou e cronômetro atualizou sem erros.
