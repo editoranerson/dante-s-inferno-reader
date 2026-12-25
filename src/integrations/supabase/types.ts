@@ -736,6 +736,39 @@ export type Database = {
           },
         ]
       }
+      campaign_credit_reservations: {
+        Row: {
+          balance_id: string
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance_id: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          balance_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_credit_reservations_balance_id_fkey"
+            columns: ["balance_id"]
+            isOneToOne: false
+            referencedRelation: "user_campaign_credits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_codes: {
         Row: {
           card_id: string
@@ -1250,6 +1283,51 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      credit_campaigns: {
+        Row: {
+          ambassador_id: string | null
+          created_at: string
+          credits: number
+          ends_at: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambassador_id?: string | null
+          created_at?: string
+          credits: number
+          ends_at: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          ambassador_id?: string | null
+          created_at?: string
+          credits?: number
+          ends_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_campaigns_ambassador_id_fkey"
+            columns: ["ambassador_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       daily_checkin_chest_items: {
         Row: {
@@ -2668,6 +2746,52 @@ export type Database = {
         }
         Relationships: []
       }
+      user_campaign_credits: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          remaining: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          remaining: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          remaining?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_campaign_credits_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "credit_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_campaign_credits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_cards: {
         Row: {
           card_id: string
@@ -2844,6 +2968,10 @@ export type Database = {
       _draw_pack_card:
         | { Args: { p_type: string }; Returns: string }
         | { Args: { p_season_id?: string; p_type: string }; Returns: string }
+      _grant_campaign_credits: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       _wallet_credit: {
         Args: {
           p_amb?: string
@@ -3118,6 +3246,7 @@ export type Database = {
       }
       become_ambassador: { Args: Record<PropertyKey, never>; Returns: Json }
       buy_wallpaper: { Args: { p_id: string }; Returns: Json }
+      campaign_ambassador_by_code: { Args: { p_code: string }; Returns: string }
       cancel_unlinked_shop_order: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -3205,6 +3334,7 @@ export type Database = {
         Args: { p_referral_code: string; p_referred_id: string }
         Returns: Json
       }
+      my_campaign_credits: { Args: Record<PropertyKey, never>; Returns: Json }
       my_pending_report_sessions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3233,12 +3363,17 @@ export type Database = {
         Args: { p_session_id: string; p_title: string }
         Returns: undefined
       }
+      reserve_campaign_credit: { Args: { p_user_id: string }; Returns: string }
       reset_daily_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       reset_daily_messages: { Args: { p_uid: string }; Returns: number }
       seed_admin: { Args: Record<PropertyKey, never>; Returns: Json }
+      settle_campaign_credit: {
+        Args: { p_reservation_id: string; p_success: boolean }
+        Returns: undefined
+      }
       submit_dante_report: {
         Args: { p_message_id: string; p_reason: string }
         Returns: string
