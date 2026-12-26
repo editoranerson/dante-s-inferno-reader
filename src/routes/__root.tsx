@@ -133,7 +133,7 @@ gtag('config', 'G-MBQYQH3791');`,
       },
 
       {
-        src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8156784789940885",
+        src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8075855451879300",
         async: true,
         crossOrigin: "anonymous",
       },

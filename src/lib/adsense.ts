@@ -1,4 +1,4 @@
-export const ADSENSE_CLIENT = 'ca-pub-8156784789940885';
+export const ADSENSE_CLIENT = 'ca-pub-8075855451879300';
 
 /**
  * IDs dos blocos de anúncio criados no painel do AdSense.
