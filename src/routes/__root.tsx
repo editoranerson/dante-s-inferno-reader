@@ -79,6 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "google", content: "notranslate" },
+      { name: "google-adsense-account", content: "ca-pub-8075855451879300" },
       { httpEquiv: "content-language", content: "pt-BR" },
       { property: "og:locale", content: "pt_BR" },
       { property: "og:site_name", content: "Querido Dante" },
