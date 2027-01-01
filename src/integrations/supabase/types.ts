@@ -3374,7 +3374,9 @@ export type Database = {
         Returns: Json
       }
       become_ambassador: { Args: Record<PropertyKey, never>; Returns: Json }
-      begin_reward_visit: { Args: { p_campaign_id: string }; Returns: Json }
+      begin_reward_visit:
+        | { Args: { p_campaign_id: string }; Returns: Json }
+        | { Args: { p_campaign_id: string; p_user_id: string }; Returns: Json }
       buy_wallpaper: { Args: { p_id: string }; Returns: Json }
       campaign_ambassador_by_code: { Args: { p_code: string }; Returns: string }
       cancel_unlinked_shop_order: {
@@ -3386,7 +3388,9 @@ export type Database = {
         Returns: Json
       }
       claim_daily_checkin: { Args: { p_user_id: string }; Returns: Json }
-      claim_reward_visit: { Args: { p_visit_id: string }; Returns: Json }
+      claim_reward_visit:
+        | { Args: { p_visit_id: string }; Returns: Json }
+        | { Args: { p_user_id: string; p_visit_id: string }; Returns: Json }
       claim_season_reward: { Args: { p_season_id: string }; Returns: Json }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
