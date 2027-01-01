@@ -91,3 +91,10 @@
 - [x] Executar 52 testes de regressão e verificar a interface com dados simulados em computador e celular.
 - [x] Publicar a função chat-dante; ferramenta confirmou envio da versão atualizada.
 - Diagnóstico de afeto removido das telas no Dante 3.5; validação autenticada de doações permanece no item acima.
+
+## Vignette Monetag e visitas recompensadas
+- [ ] Aplicar a zona 12615073 em páginas de conteúdo para Free/deslogados com consentimento, sem interferir no chat e nas compras.
+- [ ] Criar campanhas editáveis em Anúncios e visitas com entrega atômica, tempo mínimo e limites/recorrência.
+- [ ] Exibir campanhas e recompensa automática ao retornar em Tarefas, com recuperação após recarregar.
+- [ ] Testar regras, segurança e telas em computador e celular.
+- [ ] Validar anúncio real e resgate com conta real: depende de publicação e sessão do Supabase externo.
