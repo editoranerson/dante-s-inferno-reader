@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
 import { navigateTo } from '@/lib/router';
 import { ImageUpload } from '@/components/ImageUpload';
+import { VisitRewardsAdmin } from '@/components/admin/VisitRewardsAdmin';
 import {
   AD_PLANO_LABELS,
   HOME_BANNER_SIZES,
@@ -29,7 +30,7 @@ import {
   type AdTipo,
 } from '@/lib/showcase';
 
-type Tab = AdPlacement;
+type Tab = AdPlacement | 'recompensas';
 
 interface FormState {
   nome_interno: string;
@@ -87,6 +88,7 @@ export function AnunciosPage() {
             { id: 'home' as const, label: 'Banners da Home', icon: HomeIcon },
             { id: 'html' as const, label: 'Chat Dante e Chatstory', icon: MessageSquareCode },
             { id: 'infeed' as const, label: 'In-feed (Personagens e Cartas)', icon: LayoutGrid },
+            { id: 'recompensas' as const, label: 'Monetag e visitas', icon: Megaphone },
           ]
         ).map((t) => (
           <button
@@ -103,7 +105,7 @@ export function AnunciosPage() {
         ))}
       </div>
 
-      <BannersManager placement={tab} />
+      {tab === 'recompensas' ? <VisitRewardsAdmin /> : <BannersManager placement={tab} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { DanteChat } from '@/components/DanteChat';
 import { CookieBanner } from '@/components/CookieBanner';
+import { MonetagVignette } from '@/components/MonetagVignette';
 import { RequireAuth, RequireAdmin } from '@/components/ProtectedRoute';
 import { HomePage } from '@/pages/HomePage';
 import { AnoNovoPage } from '@/pages/AnoNovoPage';
@@ -273,6 +274,7 @@ function App() {
           <Footer />
           <DanteChat />
           <CookieBanner />
+          <MonetagVignette />
         </div>
       </ToastProvider>
     </AuthProvider>

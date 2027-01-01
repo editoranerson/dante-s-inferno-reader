@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { GuestBanner } from '@/components/GuestBanner';
 import { Modal } from '@/components/Modal';
+import { VisitRewardsPanel } from '@/components/VisitRewardsPanel';
 import { navigateTo } from '@/lib/router';
 import {
   checkinToday,
@@ -170,6 +171,8 @@ export function TarefasPage() {
           </section>
         </>
       )}
+
+      <VisitRewardsPanel />
 
       {result && (
         <Modal open onClose={() => setResult(null)} title={result.day === 7 ? 'O baú abriu!' : `Dia ${result.day} concluído!`} maxWidth="max-w-md">

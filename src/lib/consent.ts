@@ -67,4 +67,5 @@ export function applyConsent(value: ConsentValue) {
 export function setConsent(value: Exclude<ConsentValue, null>) {
   if (typeof localStorage !== 'undefined') localStorage.setItem(CONSENT_KEY, value);
   applyConsent(value);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('uqd-consent-change'));
 }

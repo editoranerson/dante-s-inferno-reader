@@ -50,3 +50,5 @@ use the editor.
 - Shop payment modes and package validation live in a browser-safe shared module and are repeated by database validation; clients cannot choose prices or bypass money-only purchases.
 - Album seasons: cards with season_id belong to a season; the main collection is season_id null. A season tab shows while its campaign is live or when the user owns one of its cards, so expired seasons stay visible only to people who collected them; packs and prize delivery stay in the database RPCs.
 - The New Year countdown uses a shared browser-safe time calculation and a bundled image; its explicit TanStack route mounts the imported app to preserve the existing navigation and work on Vercel without Lovable asset URLs.
+- Visit reward campaigns use server-authenticated, service-only atomic RPCs with campaign/profile locks and server timestamps; this prevents client-selected rewards, concurrent overspending and duplicate delivery.
+- Monetag Vignette runs in a sandboxed, removable document on consented Free content pages, separate from rewarded campaigns; this prevents its injected timers/popups leaking into protected or payment screens.

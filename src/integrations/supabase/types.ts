@@ -3476,6 +3476,10 @@ export type Database = {
           session_id: string
         }[]
       }
+      my_visit_reward_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       open_card_pack: {
         Args: { p_code?: string; p_pack_id?: string }
         Returns: Json
