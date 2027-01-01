@@ -2102,6 +2102,28 @@ export type Database = {
           },
         ]
       }
+      monetag_settings: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_offers: {
         Row: {
           badge_text: string | null
@@ -2871,6 +2893,113 @@ export type Database = {
           },
         ]
       }
+      visit_reward_campaigns: {
+        Row: {
+          active: boolean
+          advertiser_authorized: boolean
+          created_at: string
+          description: string
+          destination_url: string
+          id: string
+          max_per_user: number | null
+          max_total: number | null
+          min_seconds: number
+          recurrence_hours: number
+          reward_dantes: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          advertiser_authorized?: boolean
+          created_at?: string
+          description?: string
+          destination_url: string
+          id?: string
+          max_per_user?: number | null
+          max_total?: number | null
+          min_seconds?: number
+          recurrence_hours?: number
+          reward_dantes?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          advertiser_authorized?: boolean
+          created_at?: string
+          description?: string
+          destination_url?: string
+          id?: string
+          max_per_user?: number | null
+          max_total?: number | null
+          min_seconds?: number
+          recurrence_hours?: number
+          reward_dantes?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      visit_reward_visits: {
+        Row: {
+          campaign_id: string
+          claimed_at: string | null
+          created_at: string
+          destination_url: string
+          eligible_at: string
+          expires_at: string
+          id: string
+          reward_dantes: number
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          claimed_at?: string | null
+          created_at?: string
+          destination_url: string
+          eligible_at: string
+          expires_at: string
+          id?: string
+          reward_dantes: number
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          claimed_at?: string | null
+          created_at?: string
+          destination_url?: string
+          eligible_at?: string
+          expires_at?: string
+          id?: string
+          reward_dantes?: number
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visit_reward_visits_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "visit_reward_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visit_reward_visits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_special_yield: {
         Row: {
           ambassador_id: string
@@ -3245,6 +3374,7 @@ export type Database = {
         Returns: Json
       }
       become_ambassador: { Args: Record<PropertyKey, never>; Returns: Json }
+      begin_reward_visit: { Args: { p_campaign_id: string }; Returns: Json }
       buy_wallpaper: { Args: { p_id: string }; Returns: Json }
       campaign_ambassador_by_code: { Args: { p_code: string }; Returns: string }
       cancel_unlinked_shop_order: {
@@ -3256,6 +3386,7 @@ export type Database = {
         Returns: Json
       }
       claim_daily_checkin: { Args: { p_user_id: string }; Returns: Json }
+      claim_reward_visit: { Args: { p_visit_id: string }; Returns: Json }
       claim_season_reward: { Args: { p_season_id: string }; Returns: Json }
       confirm_visit_retention: { Args: { p_visit_id: string }; Returns: Json }
       create_chat_session: { Args: { p_title?: string }; Returns: Json }
