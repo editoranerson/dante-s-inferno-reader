@@ -4,6 +4,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'ano_novo' }
   | { name: 'personagens' }
+  | { name: 'mural_fama' }
   | { name: 'segredos' }
   | { name: 'playlist' }
   | { name: 'album' }
@@ -36,6 +37,7 @@ function parsePath(path: string): Route {
   if (path === '/' || !path) return { name: 'home' };
   if (path === '/ano-novo') return { name: 'ano_novo' };
   if (path === '/personagens') return { name: 'personagens' };
+  if (path === '/mural-da-fama') return { name: 'mural_fama' };
   if (path === '/segredos') return { name: 'segredos' };
   if (path === '/playlist') return { name: 'playlist' };
   if (path === '/album') return { name: 'album' };
@@ -91,6 +93,8 @@ export function routeToPath(route: Route): string {
       return '/ano-novo';
     case 'personagens':
       return '/personagens';
+    case 'mural_fama':
+      return '/mural-da-fama';
     case 'segredos':
       return '/segredos';
     case 'playlist':

@@ -52,3 +52,4 @@ use the editor.
 - The New Year countdown uses a shared browser-safe time calculation and a bundled image; its explicit TanStack route mounts the imported app to preserve the existing navigation and work on Vercel without Lovable asset URLs.
 - Visit reward campaigns use server-authenticated, service-only atomic RPCs with campaign/profile locks and server timestamps; this prevents client-selected rewards, concurrent overspending and duplicate delivery.
 - Monetag Vignette runs in a sandboxed, removable document on consented Free content pages, separate from rewarded campaigns; this prevents its injected timers/popups leaking into protected or payment screens.
+- Character awards reuse `characters` for names and photos; the public Mural da Fama orders chapters ascending, groups them into automatic 40-chapter blocks, and shows only the next pending frame, while ADMIN writes stay under `character_awards` RLS.

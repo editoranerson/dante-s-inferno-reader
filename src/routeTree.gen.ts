@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AnoNovoRouteImport } from './routes/ano-novo'
+import { Route as MuralDaFamaRouteImport } from './routes/mural-da-fama'
 import { Route as PagamentoConcluidoRouteImport } from './routes/pagamento-concluido'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as ApiPublicEleicaoRouteImport } from './routes/api/public/eleicao'
@@ -33,6 +34,11 @@ const SplatRoute = SplatRouteImport.update({
 const AnoNovoRoute = AnoNovoRouteImport.update({
   id: '/ano-novo',
   path: '/ano-novo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MuralDaFamaRoute = MuralDaFamaRouteImport.update({
+  id: '/mural-da-fama',
+  path: '/mural-da-fama',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PagamentoConcluidoRoute = PagamentoConcluidoRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/ano-novo': typeof AnoNovoRoute
+  '/mural-da-fama': typeof MuralDaFamaRoute
   '/pagamento-concluido': typeof PagamentoConcluidoRoute
   '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/ano-novo': typeof AnoNovoRoute
+  '/mural-da-fama': typeof MuralDaFamaRoute
   '/pagamento-concluido': typeof PagamentoConcluidoRoute
   '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/ano-novo': typeof AnoNovoRoute
+  '/mural-da-fama': typeof MuralDaFamaRoute
   '/pagamento-concluido': typeof PagamentoConcluidoRoute
   '/planos': typeof PlanosRoute
   '/api/public/eleicao': typeof ApiPublicEleicaoRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/ano-novo'
+    | '/mural-da-fama'
     | '/pagamento-concluido'
     | '/planos'
     | '/api/public/eleicao'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/ano-novo'
+    | '/mural-da-fama'
     | '/pagamento-concluido'
     | '/planos'
     | '/api/public/eleicao'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/ano-novo'
+    | '/mural-da-fama'
     | '/pagamento-concluido'
     | '/planos'
     | '/api/public/eleicao'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AnoNovoRoute: typeof AnoNovoRoute
+  MuralDaFamaRoute: typeof MuralDaFamaRoute
   PagamentoConcluidoRoute: typeof PagamentoConcluidoRoute
   PlanosRoute: typeof PlanosRoute
   ApiPublicEleicaoRoute: typeof ApiPublicEleicaoRoute
@@ -182,6 +195,13 @@ declare module '@tanstack/react-router' {
       path: '/ano-novo'
       fullPath: '/ano-novo'
       preLoaderRoute: typeof AnoNovoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mural-da-fama': {
+      id: '/mural-da-fama'
+      path: '/mural-da-fama'
+      fullPath: '/mural-da-fama'
+      preLoaderRoute: typeof MuralDaFamaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pagamento-concluido': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AnoNovoRoute: AnoNovoRoute,
+  MuralDaFamaRoute: MuralDaFamaRoute,
   PagamentoConcluidoRoute: PagamentoConcluidoRoute,
   PlanosRoute: PlanosRoute,
   ApiPublicEleicaoRoute: ApiPublicEleicaoRoute,

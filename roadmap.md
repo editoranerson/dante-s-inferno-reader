@@ -1,5 +1,11 @@
 # Roadmap
 
+## Mural da Fama
+- [ ] Criar a página pública com Melhor do Ano, Personagem do Mês e galeria por capítulos em blocos de 40.
+- [ ] Adicionar aba única no ADMIN para cadastrar, editar, filtrar e excluir destaques, reutilizando os personagens.
+- [ ] Testar regras de blocos, navegação e telas em celular e computador.
+- [ ] Validar cadastro real com sessão ADMIN no Supabase externo.
+
 ## Abertura de pacotes de cartas
 - [x] Exibir a abertura fora do contêiner animado do álbum, centralizada na tela visível.
 - [x] Travar a rolagem do fundo e restaurar a posição e os estilos anteriores ao fechar.

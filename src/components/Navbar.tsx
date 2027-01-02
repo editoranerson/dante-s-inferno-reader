@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/useTheme';
 const NAV_ITEMS: { label: string; route: Route }[] = [
   { label: 'Home', route: { name: 'home' } },
   { label: 'Personagens', route: { name: 'personagens' } },
+  { label: 'Mural da Fama', route: { name: 'mural_fama' } },
   { label: 'Segredos', route: { name: 'segredos' } },
   { label: 'Biblioteca', route: { name: 'biblioteca' } },
   { label: 'Chatstory', route: { name: 'chatstorys' } },

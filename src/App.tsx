@@ -11,6 +11,7 @@ import { RequireAuth, RequireAdmin } from '@/components/ProtectedRoute';
 import { HomePage } from '@/pages/HomePage';
 import { AnoNovoPage } from '@/pages/AnoNovoPage';
 import { PersonagensPage } from '@/pages/PersonagensPage';
+import { MuralDaFamaPage } from '@/pages/MuralDaFamaPage';
 import { SegredosPage } from '@/pages/SegredosPage';
 import { PlaylistPage } from '@/pages/PlaylistPage';
 import { AlbumPage } from '@/pages/AlbumPage';
@@ -68,6 +69,8 @@ function Routed() {
       return <AnoNovoPage />;
     case 'personagens':
       return <PersonagensPage />;
+    case 'mural_fama':
+      return <MuralDaFamaPage />;
     case 'segredos':
       return <SegredosPage />;
     case 'playlist':

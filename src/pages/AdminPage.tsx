@@ -20,6 +20,7 @@ import {
   Coffee,
   Flag,
   Gift,
+  Trophy,
   Brain,
   MessageSquare,
   Crown,
@@ -78,6 +79,7 @@ import { DanteReportsAdmin } from '@/components/admin/DanteReportsAdmin';
 import { CreditCampaignsAdmin } from '@/components/admin/CreditCampaignsAdmin';
 import { OffersAdmin } from '@/components/admin/OffersAdmin';
 import { SeasonsAdmin } from '@/components/admin/SeasonsAdmin';
+import { AwardsAdmin } from '@/components/admin/AwardsAdmin';
 import { CheckinAdmin } from '@/components/admin/CheckinAdmin';
 import { CoffeeReceiptCard } from '@/components/CoffeeReceiptCard';
 import { parseCoffeeReceipt } from '@/lib/danteCoffee';
@@ -87,6 +89,7 @@ import { Button } from '@/components/ui/button';
 
 type AdminTab =
   | 'personagens'
+  | 'mural'
   | 'segredos'
   | 'playlist'
   | 'cartas'
@@ -114,6 +117,7 @@ type AdminTab =
 
 const TABS: { id: AdminTab; label: string; icon: typeof Shield }[] = [
   { id: 'personagens', label: 'Personagens', icon: BookOpen },
+  { id: 'mural', label: 'Mural da Fama', icon: Trophy },
   { id: 'segredos', label: 'Segredos', icon: Eye },
   { id: 'playlist', label: 'Playlist', icon: Music },
  { id: 'cartas', label: 'Cartas', icon: Layers },
@@ -174,6 +178,7 @@ export function AdminPage() {
       </div>
 
       {tab === 'personagens' && <CharactersAdmin />}
+      {tab === 'mural' && <AwardsAdmin />}
       {tab === 'segredos' && <SecretsAdmin />}
       {tab === 'playlist' && <SongsAdmin />}
       {tab === 'cartas' && <CardsAdmin />}

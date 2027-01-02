@@ -162,6 +162,20 @@ export interface Character {
   created_at: string;
 }
 
+export type CharacterAwardType = 'year' | 'month' | 'chapter';
+
+export interface CharacterAward {
+  id: string;
+  award_type: CharacterAwardType;
+  character_id: string;
+  award_year: number | null;
+  award_month: number | null;
+  chapter_number: number | null;
+  reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Secret {
   id: string;
   title: string;
