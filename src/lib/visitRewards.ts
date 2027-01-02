@@ -5,8 +5,10 @@ export const campaignSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(1000),
   destination_url: z.string().url().refine((value) => {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch { return false; }
   }, 'Informe um link HTTPS sem credenciais.'),
   reward_dantes: z.number().int().min(1).max(10000),
   min_seconds: z.number().int().min(5).max(3600),
