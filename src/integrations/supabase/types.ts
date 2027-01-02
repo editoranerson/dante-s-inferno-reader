@@ -935,6 +935,51 @@ export type Database = {
           },
         ]
       }
+      character_awards: {
+        Row: {
+          award_month: number | null
+          award_type: string
+          award_year: number | null
+          chapter_number: number | null
+          character_id: string
+          created_at: string
+          id: string
+          reason: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          award_month?: number | null
+          award_type: string
+          award_year?: number | null
+          chapter_number?: number | null
+          character_id: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          award_month?: number | null
+          award_type?: string
+          award_year?: number | null
+          chapter_number?: number | null
+          character_id?: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "character_awards_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "characters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       characters: {
         Row: {
           created_at: string
